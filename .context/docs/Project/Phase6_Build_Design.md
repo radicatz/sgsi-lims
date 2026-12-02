@@ -127,7 +127,7 @@ Today invite and reset links come from Supabase Auth and expire after the projec
 
 ## 5 · Slice C · Deployment and backups
 
-Stack record S-19: *Docker Compose behind Caddy (TLS): `web` (static files), `api`, `gotenberg`. Supabase beside it, Cloud or self-hosted, per open point 2. Nightly database dump and storage copy, restore tested before go-live.* None of the deployment files exist yet (`infra/` holds only migrations and seed).
+Stack record S-19: *Docker Compose behind Caddy (TLS): `web` (static files), `api`, `gotenberg`. Supabase beside it, Cloud or self-hosted, per open point 2. Nightly database dump and storage copy, restore tested before go-live.* The app's own deployment files don't exist yet. **`infra/supabase/` holds the self-hosted Supabase stack** (Dec 2, 2026, tested locally; `Self_Hosted_Supabase.md`), ready if decision P6-6 goes that way. The migrations are in `supabase/migrations`.
 
 ### 5.1 Build
 
@@ -139,6 +139,9 @@ Stack record S-19: *Docker Compose behind Caddy (TLS): `web` (static files), `ap
 
 1. **Staging first**, on the current Supabase project (`sgsi-lims`, Tokyo, free plan) and a small server, so you have a link to click through. This closes the phase 0 item.
 2. **Production** where decision P6-6 says. Default: **a new Supabase Cloud project in Singapore on the Pro plan**, and the containers on a VPS near the lab. Production starts with the reference data and migrations only; the demo seeds never run there.
+   - **If production is self-hosted:** Supabase runs from `infra/supabase/` on the same VPS as the app containers, behind the same Caddy.
+   - A Hostinger KVM 2 (2 vCPU, 8 GB RAM, 100 GB disk) is enough to start. Sizing and the load-test check are in `Self_Hosted_Supabase.md` section 3.
+   - The production steps are in `infra/supabase/README.md`, "Before using it for production".
 3. **The domain** with TLS from Caddy.
 4. **Supabase production settings:** custom SMTP (5.3), Email OTP expiration, Auth rate limits, the site URL and redirect URLs set to the domain.
 
@@ -150,6 +153,11 @@ Supabase's built-in mail **only sends to members of the Supabase team and is rat
 
 - **What Supabase gives:** Pro projects are backed up daily and keep 7 days. Free projects have none; Supabase recommends regular `db dump` exports kept off-site. **Database backups do not include the files in Storage** (signed RoAs, CoAs, logos, photos, signatures) (Supabase docs, "Database Backups").
 - **So we add our own, nightly** (spec 16 Backup): `supabase db dump` (schema, data and roles) and a copy of every Storage bucket, written to storage outside Supabase (decision P6-7), kept 30 days, plus the first of each month kept for a year.
+- **Self-hosted has no backups of its own.** If P6-6 chooses self-hosted, the same nightly job covers both parts:
+  - A `pg_dump` of the database, taken inside `supabase-db`.
+  - A copy of `infra/supabase/volumes/storage`, which holds the Storage files.
+
+  Both go off the server (P6-7). The restore test below then also proves that a fresh stack (`pnpm selfhost:setup`, `up`, restore) comes back.
 - **A backup that has failed** alerts the Superadmin by email.
 - **The restore test, before go-live and then every three months:** restore last night's dump and files into an empty project, start the app on it, sign in, open a job order, a batch, a CoA PDF and a drill hole CoA, and compare row counts with production. The result goes into the runbook.
 
@@ -185,7 +193,7 @@ Each default says where it comes from. Where there is no source, it says so.
 | P6-3 | RoA per drill hole: which batches | **Completed batches only**, so the file serves the stored values and nothing changes under it | Spec S-11 ("after completion, exports serve the stored snapshot", D-10) |
 | P6-4 | The RoA export dialog (several formats at once, choose bases, include recheck rounds) | **No dialog**: a menu with PDF, XLSX and CSV, always all four bases. Recheck rounds don't exist in v1 | Spec S-11 marks the dialog Proposed; v1 scope (Oct 29, 2026): worksheet and recheck rounds are out |
 | P6-5 | Invite links | **7 days, through app-made tokens** (4.3) | Spec and App plan ("invite links work for 7 days"); `Phase5_Build_Design.md` s14 moved it here |
-| P6-6 | Where production runs | **Supabase Cloud, Singapore, Pro plan**, and the containers on a VPS near the lab | Stack record open point 2 and its risk table ("Supabase Cloud, region Singapore"); R-11 is still open with the client, so this is the default until they answer |
+| P6-6 | Where production runs | **Supabase Cloud, Singapore, Pro plan**, and the containers on a VPS near the lab | Stack record open point 2 and its risk table ("Supabase Cloud, region Singapore"); R-11 is still open with the client, so this is the default until they answer. **Alternative, tested Dec 2, 2026:** self-hosted Supabase on the app's VPS (`infra/supabase/`), with no app code change. It costs less per month, but backups and updates become ours (`Self_Hosted_Supabase.md`) |
 | P6-7 | Where our own nightly backups go | **Storage outside Supabase and outside the app server**: an S3-compatible bucket in another provider, or the lab's own drive if they prefer | Spec 16 Backup; Supabase docs (keep off-site backups; Storage files are not in database backups) |
 | P6-8 | The mail sender | **The lab's domain through a transactional mail service** (the lab or IT picks the service) | Stack record risk table ("the client's mail domain or a transactional mail service"); Supabase docs (built-in mail is not for production) |
 | P6-9 | Load test volume and targets | One batch of 400 samples × 60 parameters (spec), and **about 20,000 samples a year** for the lists. Targets as in 4.1 | 400 × 60: spec 16. **The yearly volume has no source**: it is a working number until the lab tells us its real volume (section 8, item 5) |

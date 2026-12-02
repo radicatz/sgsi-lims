@@ -10,6 +10,7 @@ The SGSI Coal LIMS: the v1 application (code at the root) and the planning, rese
 | `apps/api` | The API: Fastify, running each request as the signed-in user so the database's row-level security applies |
 | `packages/shared` | Shared by both: permission codes and the sidebar by role, status labels, request shapes, calculations (FC, NCV, basis conversion) in exact decimals |
 | `supabase/migrations` | The database, SQL first: schema, audit trigger, row-level security, reference data. Applied to the Supabase project `sgsi-lims` |
+| `infra/supabase` | Self-hosted Supabase in Docker, as an alternative to the cloud project: the official stack, our changes, setup, migration and switch scripts. See its `README.md` |
 
 Inside `apps/web/src`:
 
@@ -27,6 +28,8 @@ Run it locally (Node 22 or newer, pnpm 10):
 2. `pnpm install`, then `pnpm seed:demo` once (creates the demo accounts: wahyu@, maya@, hendra@, bambang@, rina@, dedi@, fitri@ … sgsi.co.id).
 3. `pnpm dev` starts the API on port 4000 and the web app on http://localhost:5173.
 4. Checks: `pnpm test` (unit tests), `pnpm exec playwright test` (browser tests at 1440, 834 and 390; starts both servers and needs the demo accounts), and `pnpm --filter @sgsi/api exec tsx --env-file=../../.env scripts/check-roles.ts` (live role and sign-in lock check against a running API).
+
+To run against a self-hosted Supabase on this machine instead of the cloud project: `pnpm selfhost:setup`, `pnpm selfhost up -d`, `pnpm selfhost:migrate`, `pnpm env:selfhost`, then the seeds. `pnpm env:cloud` switches back. The details are in `infra/supabase/README.md`.
 
 The plan for the build is `.context/docs/Project/V1_Build_Plan.md`; the technology choices are in `Stack_Decision_Record.md`.
 

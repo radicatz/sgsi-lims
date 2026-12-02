@@ -800,6 +800,7 @@ Plan and gap table: `Frames_Coverage_Check_Nov26.md`. Owner went with defaults A
 - **Set password:**
   - New endpoint `GET /auth/link-info` (bearer = the link's token): email, roles, invited, and `invitedBy` (the actor of the audit log's insert of the profile; no name when none).
   - Invite: "{Inviter} added you to the lab. Set a password to sign in." with the email and role badges. It goes straight into the app, to the person's start page.
+    - **Changed Dec 2, 2026:** setting the password ends the link's own session in Supabase Auth. So for an invite, `POST /auth/set-password` now signs the person in with the new password and returns that session (200 with the tokens), and the page uses it. Before, the page kept the link's session, whose refresh token was already dead, so the new person was signed out within the hour. Found while testing self-hosted Supabase (`Self_Hosted_Supabase.md` s5).
   - Reset: "For {email}". The link's own session is signed out, then a toast and Sign in with the email filled.
   - Both show the shared rules checklist (`common/PasswordRules.tsx`, also used by Change password).
 - **Expired links:**

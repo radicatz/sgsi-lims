@@ -91,7 +91,7 @@ Next-goal tables stay in the spec but are not created in v1:
 
 | # | What | Needed by | Spec ref | If it is late |
 | --- | --- | --- | --- | --- |
-| 1 | Where production runs (Supabase Cloud or the client's server), the domain, internet speed at the lab, and the mail sender for invites | Phase 0 for staging; phase 6 for production | R-11, D-25 | Staging on Supabase Cloud; go-live waits |
+| 1 | Where production runs (Supabase Cloud or the client's server), the domain, internet speed at the lab, and the mail sender for invites | Phase 0 for staging; phase 6 for production | R-11, D-25 | Staging on Supabase Cloud; go-live waits. Self-hosted Supabase is ready as the alternative (Dec 2, 2026: `infra/supabase/`, `Self_Hosted_Supabase.md`) |
 | 2 | Master lists as files: clients and contacts, drill holes, seams, lithologies | Phase 1 | R-08 | Demo lists from the prototype; real data loaded later |
 | 3 | The lab's method list (standard, edition, r, R and **detection limit**) per parameter. Decimals: **answered Nov 16, 2026: 2 decimals**, as on the lab's RoA | Phase 1 | R-05, R-06 | Spec 11 defaults |
 | 4 | Sample conditions, hold reasons and send channels as the lab uses them | Phase 1 | — | Prototype lists |

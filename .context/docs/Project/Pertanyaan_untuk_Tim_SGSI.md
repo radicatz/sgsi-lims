@@ -55,6 +55,8 @@ Bagian ini paling mendesak. Server, alamat web, dan pengiriman email tidak bisa 
 
 **Kalau belum dijawab:** Kami siapkan di cloud (database di Singapura, server aplikasi di VPS dekat lab). Untuk uji coba (staging) ini sudah cukup, tapi go-live menunggu jawaban Bapak/Ibu.
 
+**Catatan (2 Desember 2026):** Kedua pilihan sudah kami siapkan dan uji. Database juga bisa dijalankan di server sendiri, termasuk di VPS yang sama dengan aplikasi, tanpa mengubah aplikasi. Dengan pilihan ini, data tetap berada di server yang SGSI pilih. Konsekuensinya, pencadangan dan pembaruan server menjadi tanggung jawab kami atau tim IT SGSI.
+
 ### A2. Alamat web dan akses domain (Segera)
 
 SGSI sudah punya domain **sgsi-lab.com** di Niagahoster, dan aksesnya sudah kami terima (27 November 2026). Tersisa pertanyaan tentang paket hosting.

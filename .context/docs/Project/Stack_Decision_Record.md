@@ -55,7 +55,7 @@ The choices below follow from what the v1 screens need, not from the original fo
 | --- | --- | --- |
 | Running every request as the user through the API (S-6) is slower or harder than expected | Spike: one list endpoint with RLS through Drizzle, measured | Use the service role in the API and enforce permissions in code, keeping RLS for direct database access only |
 | Supabase Auth invite and reset emails need an SMTP sender | Configure the client's mail domain or a transactional mail service | Reset links shown to the Superadmin to pass on manually |
-| Self-hosted Supabase is heavy for a small on-site server (about ten containers) | Size it if the client chooses its own server | Supabase Cloud, region Singapore |
+| Self-hosted Supabase is heavy for a small on-site server (about ten containers) | Size it if the client chooses its own server. **Checked Dec 2, 2026:** with only the services the LIMS uses (database, Auth, Storage, PostgREST, pooler, gateway, plus a mail catcher), the stack used about 630 MB. It runs from `infra/supabase/` with no app code change (`Self_Hosted_Supabase.md`) | Supabase Cloud, region Singapore |
 | Label printing on the lab's printer (Zebra ZD421 on the screens) | Print one PDF label sheet from the browser on the real printer | ZPL output from the API |
 
 ## 4 · Open points
@@ -63,7 +63,7 @@ The choices below follow from what the v1 screens need, not from the original fo
 | # | Question | Default if not answered |
 | --- | --- | --- |
 | 1 | API framework: Fastify (lean) or NestJS (more structure)? | Fastify |
-| 2 | Where does production run: Supabase Cloud (Singapore) with our containers on a VPS, or everything on the client's own server? Data protection under UU PDP may decide it (R-11) | Cloud for development and staging now; production waits for R-11 |
+| 2 | Where does production run: Supabase Cloud (Singapore) with our containers on a VPS, or everything on the client's own server? Data protection under UU PDP may decide it (R-11) | Cloud for development and staging now; production waits for R-11. **Dec 2, 2026:** the self-hosted option is built and tested locally (`infra/supabase/`, `Self_Hosted_Supabase.md`), so either answer can be served without code changes |
 | 3 | The web app calls only the API (S-6), or also Supabase directly for simple lists? | API only |
 | 4 | Charts in ECharts (S-9), or keep the prototype's SVG charts? | ECharts. **Changed Nov 24, 2026:** hand-drawn SVG (section 5) |
 | 5 | Lab time zone: Asia/Makassar (WITA) for Samarinda? | Asia/Makassar |

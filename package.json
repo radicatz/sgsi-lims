@@ -17,7 +17,13 @@
     "seed:master": "pnpm --filter @sgsi/api seed:master",
     "seed:orders": "pnpm --filter @sgsi/api seed:orders",
     "seed:batches": "pnpm --filter @sgsi/api seed:batches",
-    "seed:reports": "pnpm --filter @sgsi/api seed:reports"
+    "seed:reports": "pnpm --filter @sgsi/api seed:reports",
+    "selfhost": "docker compose -f infra/supabase/docker-compose.yml -f infra/supabase/docker-compose.lims.yml",
+    "selfhost:setup": "node infra/supabase/setup.mjs",
+    "selfhost:migrate": "node infra/supabase/migrate.mjs",
+    "env:selfhost": "node infra/supabase/switch-env.mjs selfhost",
+    "env:cloud": "node infra/supabase/switch-env.mjs cloud",
+    "env:status": "node infra/supabase/switch-env.mjs status"
   },
   "devDependencies": {
     "@playwright/test": "1.49.1"

@@ -1,0 +1,51 @@
+# SGSI LIMS changes on top of the official Supabase self-hosting stack (docker-compose.yml, copied unchanged from
+# github.com/supabase/supabase/tree/master/docker at commit 6482c70, Dec 1 2026). See infra/supabase/README.md.
+#
+# Start (from the repo root):  pnpm selfhost:up        (= docker compose -f docker-compose.yml -f docker-compose.lims.yml up -d)
+# With Studio, the table browser:  pnpm selfhost:up --profile studio
+#
+# What changes, and why:
+#   - The LIMS uses Auth, Storage and Postgres only. The web app never talks to Supabase; the API uses auth.*,
+#     storage.* and plain SQL. Realtime, Edge Functions and the image resizer (imgproxy) are not used, so they sit
+#     behind the "extras" profile and do not start. That saves about 1 GB of memory (Phase 6 sizing, KVM 2 note).
+#   - Studio and its helper (meta) start only with the "studio" profile.
+#   - Mail goes to Mailpit (http://localhost:8025), a local mail catcher, instead of a real SMTP server.
+#   - Email links (invite, reset) last 24 hours, the most Supabase allows; Phase5_Build_Design.md s14.
+
+services:
+  realtime:
+    profiles: ["extras"]
+  functions:
+    profiles: ["extras"]
+  imgproxy:
+    profiles: ["extras"]
+
+  studio:
+    profiles: ["studio"]
+  meta:
+    profiles: ["studio"]
+
+  storage:
+    # The official file waits for imgproxy; without it, storage only needs the database.
+    depends_on: !override
+      db:
+        condition: service_healthy
+    environment:
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+
+  auth:
+    environment:
+      GOTRUE_MAILER_OTP_EXP: 86400
+    depends_on:
+      mail:
+        condition: service_started
+
+  mail:
+    container_name: supabase-mail
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - ${MAILPIT_UI_PORT:-8025}:8025
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"

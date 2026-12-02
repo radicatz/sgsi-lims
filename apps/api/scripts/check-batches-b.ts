@@ -33,7 +33,7 @@ const pdf = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(200, 32), Buf
 const paths: string[] = [];
 
 async function clean() {
-  await sql`select set_config('app.skip_audit','on',false)`;
+  // no session-wide skip_audit here: through the pooler it would leak to the API's requests; the transaction below sets it locally
   const [b] = await sql`select id from batches where batch_no = ${NO}`;
   const docs = b ? await sql`select storage_path from batch_documents where batch_id = ${b.id}` : [];
   if (docs.length) await admin.storage.from("batch-documents").remove(docs.map((d) => d.storage_path as string));

@@ -152,7 +152,12 @@ export function SetPassword() {
       if (!r.ok) { const j = await r.json().catch(() => ({})); setErr(j.field === "password" ? { a: j.text } : { form: j.text ?? "The password could not be set." }); return; }
       history.replaceState(null, "", "/set-password");
       // straight in: the sign-in route sends a signed-in person to their start page once their roles have loaded (My work or the Dashboard, App plan 3.2)
-      if (invite) { adopt({ accessToken: token!, refreshToken: refreshToken!, expiresAt: null }); nav("/login", { replace: true }); }
+      // the link's own session ends when the password is set, so the API sends a fresh one (session.ts, set-password)
+      if (invite) {
+        const fresh = r.status === 200 ? ((await r.json().catch(() => null)) as Session | null) : null;
+        adopt(fresh ?? { accessToken: token!, refreshToken: refreshToken!, expiresAt: null });
+        nav("/login", { replace: true });
+      }
       else {
         // the reset link's own session is not kept: the person signs in with the new password (App plan 3.4)
         await fetch("/api/auth/sign-out", { method: "POST", headers: { authorization: `Bearer ${token}` } }).catch(() => undefined);

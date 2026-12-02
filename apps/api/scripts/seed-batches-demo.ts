@@ -219,10 +219,14 @@ if (jo2 && adm && ana && !done) {
 }
 
 // the batches seed:orders made (0420, 0421) get the job order's parameters, as Add batch would have given them
-await sql`select set_config('app.skip_audit','on',false)`;
-const fixed = await sql`insert into batch_parameters (batch_id, parameter_id)
-  select b.id, x.parameter_id from batches b join job_order_parameters x on x.job_order_id = b.job_order_id join parameters p on p.id = x.parameter_id
-  where p.code <> all(${["PREP", "ADL"]}::text[]) and not exists (select 1 from batch_parameters bp where bp.batch_id = b.id)
-  on conflict do nothing returning batch_id`;
+// Audit is off for this transaction only (`true` = local): a session-wide setting would stay on the pooled connection
+// and switch off the audit log for whatever API request reuses it next (found Dec 2, 2026, Self_Hosted_Supabase.md s5).
+const fixed = await sql.begin(async (tx) => {
+  await tx`select set_config('app.skip_audit','on',true)`;
+  return tx`insert into batch_parameters (batch_id, parameter_id)
+    select b.id, x.parameter_id from batches b join job_order_parameters x on x.job_order_id = b.job_order_id join parameters p on p.id = x.parameter_id
+    where p.code <> all(${["PREP", "ADL"]}::text[]) and not exists (select 1 from batch_parameters bp where bp.batch_id = b.id)
+    on conflict do nothing returning batch_id`;
+});
 if (fixed.length) console.log(`parameters added to ${new Set(fixed.map((f) => f.batch_id)).size} demo batches`);
 await sql.end();

@@ -28,7 +28,7 @@ test.describe.serial("users", () => {
     await page.getByRole("dialog").getByText("Analyst", { exact: true }).click();
     await page.locator("#us-save").click();
     await expect(page.getByRole("dialog", { name: "Invite created" })).toBeVisible();
-    await expect(page.locator("#lk")).toHaveValue(/^https:\/\/.+/);
+    await expect(page.locator("#lk")).toHaveValue(/^https?:\/\/.+/);   // http only for a self-hosted Supabase on this machine (infra/supabase)
     await page.getByRole("button", { name: "Done" }).click();
     await page.locator("#us-q").fill(email);
     await expect(page.getByText(name).first()).toBeVisible();

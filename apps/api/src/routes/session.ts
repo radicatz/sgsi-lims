@@ -69,11 +69,19 @@ export async function sessionRoutes(app: FastifyInstance) {
     const sec = await getSetting<Security>("security");
     const problem = passwordProblem(req.body.password, sec, req.user!.email);
     if (problem) return reply.code(422).send({ code: "weak_password", field: "password", text: problem });
+    const [before] = await sql`select status from profiles where id = ${req.user!.userId}`;
     const { error } = await admin.auth.admin.updateUserById(req.user!.userId, { password: req.body.password });
     if (error) return reply.code(422).send({ code: "weak_password", field: "password", text: error.message });
     await system({ requestId: req.id, screen: "Set password" }, (tx) =>
       tx`update profiles set status = 'active', failed_attempts = 0, failed_since = null, locked_until = null, password_changed_at = now() where id = ${req.user!.userId} and status in ('invited','locked','active')`);
-    return reply.code(204).send();
+    // Setting the password ends the person's sessions in Supabase Auth, the link's session included (its refresh token is dead at once;
+    // where tokens are checked by Auth, as on self-hosted, the access token too). So a fresh session with the new password goes back,
+    // and the invite page goes straight in with it (Self_Hosted_Supabase.md s5, Dec 2, 2026). After a reset the person signs in again
+    // themselves (App plan 3.4), so no session is made.
+    forgetToken(req.headers.authorization!.slice(7));
+    if (before?.status !== "invited") return reply.code(204).send();
+    const { data } = await authClient().auth.signInWithPassword({ email: req.user!.email, password: req.body.password });
+    return data.session ? session(data.session) : reply.code(204).send();
   });
 
   r.post("/auth/sign-out", { preHandler: authenticate }, async (req, reply) => {

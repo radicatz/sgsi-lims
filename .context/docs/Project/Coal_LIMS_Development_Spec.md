@@ -2184,13 +2184,15 @@ v1 (Nov 10, 2026, `Stack_Decision_Record.md` S-6): the web app calls only the AP
 | Sign-in, invite, reset | Supabase Auth; sign-in passes through the API to count failed attempts | App screens: lock after 5 tries |
 | Background work | None in v1; email arrives with a later notification channel | D-28 |
 
+Supabase here means either Supabase Cloud or self-hosted Supabase (the same software in Docker, D-25). The API reaches it through four settings only, so moving between the two changes no code. The self-hosted stack, tested Dec 2, 2026, is in `infra/supabase/`; see `Self_Hosted_Supabase.md`.
+
 ### 14.2 API endpoints (v1)
 
 All paths are under `/api`. Each checks its permission (section 8.2) and returns rule messages as `{code, severity, field, text}`.
 
 | Area | Endpoints | Permission |
 | --- | --- | --- |
-| Session | `POST /auth/sign-in`, `POST /auth/sign-out`, `POST /auth/forgot`, `POST /auth/set-password`; `GET /me` (profile, roles, permissions, preferences, unread count), `PATCH /me`, `POST /me/password` | Public for the first four; any staff |
+| Session | `POST /auth/sign-in`, `POST /auth/sign-out`, `POST /auth/forgot`, `POST /auth/set-password` (for an invite it returns a fresh session; Phase 5 s14, Dec 2, 2026); `GET /me` (profile, roles, permissions, preferences, unread count), `PATCH /me`, `POST /me/password` | Public for the first four; any staff |
 | Notifications | `GET /notifications`, `POST /notifications/read` (ids or all) | Own rows |
 | My work | `GET /work` (queues and counts), `GET /work/:queue` | Roles with queues (S-19) |
 | Dashboard | `GET /dashboard/operations`, `GET /dashboard/quality` (period, company), `GET /dashboard/quality/drill-holes` (filter, search, page; built Nov 26, 2026) | `dashboard.operations`, `dashboard.quality` |
