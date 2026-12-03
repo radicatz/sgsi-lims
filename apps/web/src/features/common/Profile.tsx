@@ -3,25 +3,26 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { navFor, passwordProblem, ROLE_LABEL, startPath, type RoleCode } from "@sgsi/shared";
+import { navFor, passwordProblem, ROLE_LABEL, startPath, type RoleCode, type DocWords } from "@sgsi/shared";
 import { api, ApiError } from "../../app/api";
-import { useBreakpoint, useSession } from "../../app/session";
+import { useBreakpoint, useSession, useDoc } from "../../app/session";
 import { SigningCards } from "./SigningCards";
 import { PasswordRules, toRules, useAuthRules } from "./PasswordRules";
 import { Avatar, Button, Card, Dialog, PageHead, PasswordField, Select, Seg, Switch, TextField, fmtDate, toast } from "../../components";
 
 /** The events a person can switch off (App plan 5.1 and 18.1) and the roles each one reaches (Phase 5 section 12.4); N9 reaches whoever may sign. */
-export const NOTE_EVENTS: Array<{ id: string; label: string; roles: RoleCode[] | "signers" }> = [
+/** `label` names the client document where it appears: "report" now, "CoA" once SGSI may publish certificates. */
+export const NOTE_EVENTS: Array<{ id: string; label: string | ((w: DocWords) => string); roles: RoleCode[] | "signers" }> = [
   { id: "N1", label: "Batch ready to receive", roles: ["prep", "lab_admin"] },
   { id: "N2", label: "Samples did not arrive", roles: ["cso"] },
   { id: "N3", label: "Batch ready for data entry", roles: ["analyst"] },
   { id: "N4", label: "Analysis finished, RoA to upload", roles: ["lab_admin"] },
-  { id: "N5", label: "Job order ready for its CoA", roles: ["lab_admin"] },
-  { id: "N6", label: "CoA published, to send", roles: ["cso"] },
+  { id: "N5", label: (w) => `Job order ready for its ${w.abbr}`, roles: ["lab_admin"] },
+  { id: "N6", label: (w) => `${w.Abbr} published, to send`, roles: ["cso"] },
   { id: "N7", label: "Batch due within 24 h", roles: ["cso", "prep", "analyst", "lab_admin"] },
   { id: "N8", label: "Batch past its deadline", roles: ["supervisor", "manager"] },
-  { id: "N9", label: "CoA waiting for my signature", roles: "signers" },
-  { id: "N10", label: "CoA returned to me", roles: ["lab_admin"] },
+  { id: "N9", label: (w) => `${w.Abbr} waiting for my signature`, roles: "signers" },
+  { id: "N10", label: (w) => `${w.Abbr} returned to me`, roles: ["lab_admin"] },
 ];
 
 
@@ -58,7 +59,7 @@ function PasswordDialog({ email, phone, onClose }: { email: string; phone: boole
 }
 
 export function Profile() {
-  const { me, signOut } = useSession(), bp = useBreakpoint(), phone = bp === "phone", loc = useLocation();
+  const { me, signOut } = useSession(), bp = useBreakpoint(), phone = bp === "phone", loc = useLocation(), w = useDoc();
   const qc = useQueryClient();
   const [name, setName] = useState(me!.fullName), [pwOpen, setPwOpen] = useState(false);
   const start = me!.prefs.startPage ?? startPath(me!.permissions);
@@ -103,7 +104,7 @@ export function Profile() {
       <div className="field"><span className="flabel">Sidebar</span>
         <Seg label="Sidebar" items={[["expanded", "Expanded"], ["collapsed", "Collapsed"]]} value={collapsed ? "collapsed" : "expanded"} onChange={(v) => save.mutate({ prefs: { sidebar: v } })} />
         <span className="t-cap c-mut">Applies on desktop. Tablets always show the rail.</span></div>
-      <div className="col g4"><span className="flabel">Language</span><span className="t-sm">English</span><span className="t-cap c-mut">Indonesian terms are kept for RoA and CoA.</span></div>
+      <div className="col g4"><span className="flabel">Language</span><span className="t-sm">English</span><span className="t-cap c-mut">Indonesian terms are kept for the RoA and the {w.abbr}.</span></div>
       {hasWork && <Select id="pf-start" label="Start page" value={start} onChange={(v) => save.mutate({ prefs: { startPage: v } })} options={pages.map((p) => [p.path, p.label] as [string, string])} />}
     </Card>
   );
@@ -111,7 +112,7 @@ export function Profile() {
     <Card title="Notifications">
       <div className="col g12" id="pf-notes">
         {notes.map((e) => (
-          <Switch key={e.id} id={`nt-${e.id}`} label={e.label} on={off[e.id] !== false} onChange={(on) => { const next = { ...off, [e.id]: on }; setLocal((l) => ({ ...l, [e.id]: on })); save.mutate({ prefs: { notifications: next } }); }} />
+          <Switch key={e.id} id={`nt-${e.id}`} label={typeof e.label === "function" ? e.label(w) : e.label} on={off[e.id] !== false} onChange={(on) => { const next = { ...off, [e.id]: on }; setLocal((l) => ({ ...l, [e.id]: on })); save.mutate({ prefs: { notifications: next } }); }} />
         ))}
         <span className="t-cap c-mut">Notifications are in the app only.</span>
       </div>

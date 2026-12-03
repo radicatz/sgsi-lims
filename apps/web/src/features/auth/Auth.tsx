@@ -16,8 +16,8 @@ function PrivacyDialog({ phone, onClose }: { phone: boolean; onClose: () => void
     <div className="col g12 t-sm" id="privacy-text">
       <p style={{ margin: 0 }}>SGSI LIMS keeps the personal data it needs to run the laboratory's work:</p>
       <ul style={{ margin: 0, paddingLeft: 20 }} className="col g4">
-        <li>for staff: name, work email, title, phone, roles, and the signature and stamp used on certificates;</li>
-        <li>for client contacts: name, email and phone, to send job order documents and certificates;</li>
+        <li>for staff: name, work email, title, phone, roles, and the signature and stamp used on reports;</li>
+        <li>for client contacts: name, email and phone, to send job order documents and reports;</li>
         <li>a record of sign-ins and of every change (the audit log), kept without expiry as ISO/IEC 17025 records.</li>
       </ul>
       <p style={{ margin: 0 }}>The data is processed under Indonesia's Personal Data Protection Law (UU PDP No. 27/2022) and is used only for the laboratory's work.</p>
@@ -33,7 +33,7 @@ function AuthPage({ children }: { children: ReactNode }) {
   return <div className={cx("auth", `auth-${bp}`, bp === "phone" && "touch")}>
     {bp === "desktop" && <aside className="abrandpanel" aria-label="SGSI LIMS">
       <img className="alogo" src="/sgsi-logo-white.svg" alt="Sentra Geo Survey Indonesia" width={224} />
-      <div className="col g12"><p className="t-display atag">Laboratory information system for coal analysis</p><p className="t-body" style={{ margin: 0 }}>Job orders, batches, results and certificates in one place.</p></div>
+      <div className="col g12"><p className="t-display atag">Laboratory information system for coal analysis</p><p className="t-body" style={{ margin: 0 }}>Job orders, batches, results and reports in one place.</p></div>
       <span className="t-sm">PT Sentra Geo Survey Indonesia</span>
       <span className="amark" aria-hidden="true" />
     </aside>}
@@ -78,7 +78,7 @@ export function SignIn() {
     : signedOut === "timeout" ? <Alert tone="info" title="You were signed out" text={`${last?.minutes ?? 30} minutes without activity. Sign in to continue.`} />
     : signedOut === "expired" ? <Alert tone="info" title="Your session has ended" text="Sign in again to continue." />
     : signedOut === "manual" ? <Alert tone="info" title="You signed out." /> : null;
-  return <AuthPage><Card title="Sign in" sub="Coal analysis, from job order to certificate." onSubmit={submit}>
+  return <AuthPage><Card title="Sign in" sub="Coal analysis, from job order to report." onSubmit={submit}>
     {alert}
     <TextField id="si-email" label="Email" type="email" autoComplete="username" value={email} onChange={setEmail} placeholder="name@sgsi.co.id" />
     <PasswordField id="si-pw" label="Password" value={pw} onChange={setPw} placeholder="Enter your password" disabled={locked} />

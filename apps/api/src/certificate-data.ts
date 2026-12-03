@@ -1,6 +1,6 @@
 // The certificate's data (Reports_Build_Design.md 6.1): reads the verified values of the job order's completed batches and builds the payload
 // the renderer prints. A draft is built live from its contents; at signing the payload is frozen into reports.payload and never read again.
-import { BASIS_ORDER, buildRows, methodLabel, valueKey, type CertBasis, type CertParam, type CertPayload, type CertSampleInput, type CertValue } from "@sgsi/shared";
+import { BASIS_ORDER, CLIENT_DOC_DEFAULT, buildRows, methodLabel, standardLabel, valueKey, type ClientDocSetting, type CertBasis, type CertParam, type CertPayload, type CertSampleInput, type CertValue } from "@sgsi/shared";
 import { admin } from "./supabase";
 import { sql, type Tx } from "./db";
 import { TZ } from "./batch-lib";
@@ -37,7 +37,7 @@ export async function buildPayload(tx: Tx, rep: ReportRow, o: { draft: boolean; 
     where b.job_order_id = ${rep.job_order_id} and b.status = 'completed' and s.received_at is not null and not s.on_hold and s.not_received_at is null
     order by b.batch_date, b.batch_no, s.sample_no`;
   const ids = samples.map((s) => s.id as string);
-  const [params, items, methods, vals, [lab], [tpl], [sig]] = await Promise.all([
+  const [params, items, methods, vals, [lab], [tpl], [sig], [doc]] = await Promise.all([
     orderedParameters(tx, rep.job_order_id),
     tx`select i.id, i.parameter_id, i.code, i.sort_order from job_order_group_items g join parameter_group_items i on i.id = g.item_id where g.job_order_id = ${rep.job_order_id}`,
     tx`select m.parameter_id, s.family::text as family, s.code, s.edition, m.detection_limit::text as dl from methods m join standards s on s.id = m.standard_id where s.active order by s.edition desc`,
@@ -47,6 +47,7 @@ export async function buildPayload(tx: Tx, rep: ReportRow, o: { draft: boolean; 
     tx`select form_code, revision, fields from report_templates where kind = 'coa' and status = 'current' order by company_id nulls first limit 1`,
     rep.signatory_id ? tx`select p.full_name, coalesce(p.title, case when exists (select 1 from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = p.id and r.code = 'manager') then 'Laboratory Manager' end, '') as title
       from profiles p where p.id = ${rep.signatory_id}` : [],
+    tx`select value from app_settings where key = 'client_document'`,
   ]);
   const chosen = new Set(rep.parameter_ids);
   const wanted = (params as Array<Record<string, unknown>>).filter((p) => !chosen.size || chosen.has(p.id as string));
@@ -76,14 +77,18 @@ export async function buildPayload(tx: Tx, rep: ReportRow, o: { draft: boolean; 
     return { sampleCode: input.sampleCode, sampleNo: input.sampleNo, mass: input.mass, rows: buildRows(paramsFor(s.family as string), input, bases) };
   });
   const l = (lab?.value ?? {}) as { name?: string; address?: string; accreditation?: string; place_of_issue?: string };
-  const f = { ...TEMPLATE_DEFAULT, ...((tpl?.fields ?? {}) as Partial<typeof TEMPLATE_DEFAULT>) };
+  const tf = { ...TEMPLATE_DEFAULT, ...((tpl?.fields ?? {}) as Partial<typeof TEMPLATE_DEFAULT>) };
+  // While SGSI may not publish certificates the document is a Report of Analysis: its title and terms come from the setting, so nothing printed
+  // says "certificate"; the template's statement stays (it has no certificate wording). Back on CoA, the template prints as before.
+  const cd: ClientDocSetting = { ...CLIENT_DOC_DEFAULT, ...((doc?.value ?? {}) as Partial<ClientDocSetting>) };
+  const f = cd.mode === "coa" ? tf : { ...tf, title: cd.title || CLIENT_DOC_DEFAULT.title, terms: cd.terms || CLIENT_DOC_DEFAULT.terms };
   const first = samples.length ? samples.map((s) => s.received_at as Date).sort((a, b) => +new Date(a) - +new Date(b))[0]! : null;
   return {
     v: 1, draft: o.draft, number: o.number, revision: rep.revision, issuedOn: o.issuedOn, verifyCode: o.verifyCode,
     lab: { name: l.name ?? "PT Sentra Geo Survey Indonesia", address: l.address ?? "", accreditation: l.accreditation || null, placeOfIssue: l.place_of_issue ?? "Samarinda" },
     template: { title: f.title, statement: f.statement, terms: f.terms, formCode: (tpl?.form_code as string | undefined) ?? "FM-LAB-014", revision: (tpl?.revision as number | undefined) ?? 1 },
     client: { name: j!.company as string, address: (j!.company_address as string | null) ?? "", attention: (att?.full_name as string | undefined) ?? "", reference: rep.client_reference ?? (j!.client_reference as string | null) ?? "" },
-    jobOrder: { no: j!.order_no as string, receivedOn: first ? dayIn(first) : "", standards: (j!.standards as string[]).map((s) => (s === "GBT" ? "GB/T" : s)), sampleCount: samples.length },
+    jobOrder: { no: j!.order_no as string, receivedOn: first ? dayIn(first) : "", standards: (j!.standards as string[]).map(standardLabel), sampleCount: samples.length },
     bases, remarks: rep.remarks, samples: out,
     signatory: { name: (sig?.full_name as string | undefined) ?? "", title: (sig?.title as string | undefined) ?? "", onBehalfOf: rep.on_behalf_of },
     reported: samples.length,

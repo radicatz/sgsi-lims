@@ -2,9 +2,10 @@
 // its SHA-256, and set the number, the signer and the job order's status. The Sign and publish route and `pnpm seed:reports` both call this, so a demo certificate is made
 // by the same code as a real one.
 import { createHash } from "node:crypto";
-import { verifyCodeOf } from "@sgsi/shared";
+import { clientDocNumber, verifyCodeOf } from "@sgsi/shared";
+import { clientDoc } from "./client-doc";
 import { admin } from "./supabase";
-import type { Tx } from "./db";
+import { sql, type Tx } from "./db";
 import { TZ } from "./batch-lib";
 import { buildPayload, signingImages, type ReportRow } from "./certificate-data";
 import { certAssets, renderPdf } from "./pdf";
@@ -19,9 +20,9 @@ export async function issueCertificate(
   tx: Tx,
   rep: ReportRow & { order_no: string; company_id: string },
   signerId: string,
-  o: { issuedAt?: Date; onUploaded?: (path: string) => void; replaceFile?: boolean } = {},
+  o: { issuedAt?: Date; onUploaded?: (path: string) => void; /** kept for the seed; a leftover file is always replaced now */ replaceFile?: boolean } = {},
 ): Promise<IssueResult> {
-  const number = `CoA-${rep.order_no}-${rep.revision}`;
+  const number = clientDocNumber(await clientDoc(), rep.order_no, rep.revision);   // RPT-… while it is a report, CoA-… as a certificate
   const issuedOn = o.issuedAt ? new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(o.issuedAt) : today();
   const frozen = await buildPayload(tx, rep, { draft: false, number, issuedOn, verifyCode: null });
   if (!frozen.reported) return { ok: false, code: 409, key: "no_samples", text: "No sample is left to report." };
@@ -31,7 +32,11 @@ export async function issueCertificate(
   const img = await signingImages(signerId);
   const { pdf, pages } = await renderPdf(payload, certAssets(img.signature, img.stamp));
   const path = `coa/${rep.order_no}/${number}.pdf`;
-  const up = await admin.storage.from(REPORTS_BUCKET).upload(path, pdf, { contentType: "application/pdf", upsert: !!o.replaceFile });
+  // A file at this path with no other report behind the number is left over from an issue that failed after its upload (or from test data
+  // removed without its file): it is replaced, so it can never block the number. A number another report really holds is refused instead.
+  const [taken] = await sql`select id from reports where report_no = ${number} and id <> ${rep.id}`;
+  if (taken) return { ok: false, code: 409, key: "number_taken", text: `${number} is already used by another report.` };
+  const up = await admin.storage.from(REPORTS_BUCKET).upload(path, pdf, { contentType: "application/pdf", upsert: true });
   if (up.error) throw up.error;
   o.onUploaded?.(path);
   const at = o.issuedAt ?? new Date();

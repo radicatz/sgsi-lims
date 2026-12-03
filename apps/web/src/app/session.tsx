@@ -1,7 +1,7 @@
 // Who is signed in, sign-in and sign-out, the idle sign-out (App screens: Session timeout) and the breakpoint.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Me } from "@sgsi/shared";
+import { docWords, type DocWords, type Me } from "@sgsi/shared";
 import { api, loadSession, saveSession, setOnExpired, type Session } from "./api";
 import { Button, Dialog } from "../components";
 
@@ -19,6 +19,9 @@ interface Ctx {
 }
 const SessionCtx = createContext<Ctx | null>(null);
 export const useSession = () => useContext(SessionCtx)!;
+/** The client document's names: "report" while SGSI may not publish certificates, "CoA" once it may (Configuration > Report templates;
+ *  CoA_Off_and_Rapid_Plan.md s2). Internal names (`coa`, /reports/coa) never change; only what people read does. */
+export const useDoc = (): DocWords => docWords(useSession().me?.settings.clientDocument);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();

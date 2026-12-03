@@ -7,6 +7,7 @@ import { z } from "zod";
 import { authenticate, requireAny } from "../auth";
 import { asUser, type Tx } from "../db";
 import { admin } from "../supabase";
+import { clientDoc } from "../client-doc";
 import { NoParam, fail, runAsActor, uuid } from "../batch-lib";
 
 const SCREEN = "Reports";
@@ -112,7 +113,7 @@ export async function reportListRoutes(app: FastifyInstance) {
     const rows = await as(req, async (tx) => kind === "coa"
       ? tx`select r.report_no as name, r.storage_path as path, 'reports' as bucket from reports r where r.id = any(${ids}::uuid[]) and r.kind = 'coa' and r.status in ('issued', 'superseded', 'void') and r.storage_path is not null`
       : tx`select d.file_name as name, d.storage_path as path, 'batch-documents' as bucket from batch_documents d where d.id = any(${ids}::uuid[]) and d.kind = 'signed_roa'`);
-    if (!rows.length) return fail(reply, 404, "not_found", kind === "coa" ? "None of the chosen certificates is published yet." : "No signed RoA was found.");
+    if (!rows.length) return fail(reply, 404, "not_found", kind === "coa" ? "None of the chosen reports is published yet." : "No signed RoA was found.");
     const files: Array<{ name: string; data: Buffer }> = [], used = new Set<string>();
     for (const x of rows) {
       const { data, error } = await admin.storage.from(x.bucket as string).download(x.path as string);
@@ -124,7 +125,7 @@ export async function reportListRoutes(app: FastifyInstance) {
     }
     if (!files.length) return fail(reply, 404, "no_file", "The files are missing.");
     const zip = zipStore(files);
-    return reply.header("content-type", "application/zip").header("content-disposition", `attachment; filename="${kind === "coa" ? "CoAs" : "RoAs"}-${new Date().toISOString().slice(0, 10)}.zip"`).header("cache-control", "no-store").send(zip);
+    return reply.header("content-type", "application/zip").header("content-disposition", `attachment; filename="${kind === "coa" ? (await clientDoc()).Abbrs : "RoAs"}-${new Date().toISOString().slice(0, 10)}.zip"`).header("cache-control", "no-store").send(zip);
   });
 
   /* ================= the RoA page ================= */

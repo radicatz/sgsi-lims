@@ -36,6 +36,7 @@ import {
 } from "../../components";
 import { useSave } from "../master-data/shared";
 import { Methods, Services, Templates } from "./ConfigB";
+import { STANDARD_LABEL, type StandardCode } from "@sgsi/shared";
 
 /* ---------- sections ---------- */
 type SectionId =
@@ -83,7 +84,7 @@ const SECTIONS: Section[] = [
     id: "methods",
     group: "LAB DATA",
     title: "Methods and standards",
-    text: "ASTM, ISO and GB/T methods with editions",
+    text: "ASTM, ISO, GB/T and Rapid methods with editions",
     count: "methods",
   },
   {
@@ -104,7 +105,7 @@ const SECTIONS: Section[] = [
     id: "templates",
     group: "DOCUMENTS",
     title: "Report templates",
-    text: "The CoA template and its versions",
+    text: "The client document, its template and versions",
     count: "templates",
   },
   {
@@ -419,11 +420,11 @@ interface MethodHit {
   id: string;
   parameterCode: string;
   parameterLabel: string;
-  family: "ASTM" | "ISO" | "GBT";
+  family: StandardCode;
   methodCode: string;
   edition: string;
 }
-const FAMILY_TEXT = { ASTM: "ASTM", ISO: "ISO", GBT: "GB/T" } as const;
+const FAMILY_TEXT = STANDARD_LABEL;
 function SearchResults({
   q,
   onOpen,
@@ -986,7 +987,7 @@ const PATTERNS: Array<[string, string, keyof NumberingV, string]> = [
   ["num-batch", "Batch", "batch", "B-2026-0318"],
   ["num-sid", "Sample ID", "sample_id", "SG.260901.001.RI.001"],
   ["num-scode", "Sample code", "sample_code", "001.RI.001.Lot01"],
-  ["num-coa", "CoA", "coa", "CoA-JO-2026-0142-1"],
+  ["num-coa", "CoA (certificate)", "coa", "CoA-JO-2026-0142-1"],
 ];
 const NUM_HELP =
   "New numbers follow the pattern; existing numbers never change.";
@@ -994,7 +995,7 @@ const TOKENS = (
   <span className="t-cap c-mut">
     Tokens: {"{YYYY} {YY} {MM} {DD} {YYMMDD}"} date; {"{NNNN} {NNN} {NN}"}{" "}
     running number; {"{CCC}"} company code; {"{BB}"} branch office; {"{LOT}"}{" "}
-    lot; {"{job_order} {revision}"} for the CoA.
+    lot; {"{job_order} {revision}"} for the certificate. A Report of Analysis is numbered RPT-{"{job_order}"}-{"{revision}"}.
   </span>
 );
 /* Laboratory, Numbering and Branch offices: two settings (laboratory, numbering). Desktop and tablet save the three groups together;
@@ -1046,7 +1047,7 @@ function LabLogo({ editable }: { editable: boolean }) {
         <Button
           icon="upload-simple"
           disabled
-          why="Replacing the logo comes with the certificate layout; the certificate uses this logo"
+          why="Replacing the logo comes with the report layout; the client document uses this logo"
         >
           Replace logo
         </Button>

@@ -6,13 +6,14 @@ import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CoaDocument, FitPage, type CoaLab } from "./CoaDocument";
 import { api } from "../../app/api";
-import { useBreakpoint } from "../../app/session";
+import { useBreakpoint, useDoc } from "../../app/session";
 import {
   Button,
   Card,
   Dialog,
   Empty,
   Icon,
+  Seg,
   TextField,
   TextArea,
   cx,
@@ -32,6 +33,7 @@ import {
   usePaged,
 } from "../../components";
 import { useSave } from "../master-data/shared";
+import { STANDARDS, STANDARD_LABEL, type StandardCode } from "@sgsi/shared";
 
 const KEYS = ["config", "config-summary"];
 const useConfigList = <T,>(key: string) =>
@@ -461,13 +463,9 @@ function ServiceForm({
 }
 
 /* ======================= methods and standards ======================= */
-type Family = "ASTM" | "ISO" | "GBT";
-const FAMILIES: Family[] = ["ASTM", "ISO", "GBT"];
-const FAMILY_LABEL: Record<Family, string> = {
-  ASTM: "ASTM",
-  ISO: "ISO",
-  GBT: "GB/T",
-};
+type Family = StandardCode;
+const FAMILIES: Family[] = [...STANDARDS];
+const FAMILY_LABEL: Record<Family, string> = STANDARD_LABEL;
 interface Method {
   id: string;
   parameterId: string;
@@ -488,7 +486,9 @@ const cite = (m: Method) =>
     ? `${m.methodCode}-${m.edition.slice(2)}`
     : m.family === "ISO"
       ? `ISO ${m.methodCode}:${m.edition}`
-      : `GB/T ${m.methodCode}-${m.edition}`;
+      : m.family === "RAPID"
+        ? `${m.methodCode}-${m.edition.slice(2)}` // the lab's own citation, for example ASTM D3302-22
+        : `GB/T ${m.methodCode}-${m.edition}`;
 
 /* FigCraft *-14-Configuration-04-Methods_and_standards-01-Matrix: one card with the count, Add method and the note, then
    Parameter, ASTM, ISO and GB/T, 10 rows a page (a cell opens its method). The phone shows a block per parameter with the three
@@ -910,9 +910,129 @@ const TPL_LABEL: Record<TplStatus, string> = {
 
 /* FigCraft *-14-Configuration-06-Report_templates-01-List: the version table with the dots menu (tablet drops Note); the phone
    lists "v3", the status and a chevron, "Name, date" and the note, and a tapped row opens the editor. */
+/* The document issued to clients (CoA_Off_and_Rapid_Plan.md s2.4): a Report of Analysis while SGSI may not publish certificates
+   (SGSI team, Dec 3, 2026), the Certificate of Analysis once it may. Not in the FigCraft frames yet: the Report templates frames get
+   this card when FigCraft is connected again. */
+interface ClientDoc {
+  mode: "report" | "coa";
+  title: string;
+  terms: string;
+}
+function ClientDocumentCard({ editable }: { editable: boolean }) {
+  const q = useQuery({
+    queryKey: ["config", "settings", "client_document"],
+    queryFn: () =>
+      api<{ value: ClientDoc }>("/config/settings/client_document").then(
+        (r) => r.value,
+      ),
+  });
+  const [draft, setDraft] = useState<ClientDoc | null>(null),
+    [err, setErr] = useState<Record<string, string>>({});
+  const save = useSave(
+    (d: ClientDoc) =>
+      api("/config/settings/client_document", { method: "PUT", json: d }),
+    {
+      keys: [...KEYS, "me"],
+      done: "Client document saved",
+      onDone: () => {
+        setDraft(null);
+        setErr({});
+      },
+      onField: (f, text) => setErr({ [f ?? "form"]: text }),
+    },
+  );
+  const v = draft ?? q.data;
+  if (!v) return null;
+  const set = (p: Partial<ClientDoc>) => {
+    setDraft({ ...v, ...p });
+    setErr({});
+  };
+  const dirty = !!draft && JSON.stringify(draft) !== JSON.stringify(q.data);
+  const report = v.mode === "report";
+  return (
+    <Card title="Document issued to clients">
+      <div className="col g16">
+        <span className="t-sm c-sec">
+          SGSI may not publish a Certificate of Analysis yet, so clients
+          receive a Report of Analysis through the same steps: draft,
+          signature, publish and send. Switch to the certificate once SGSI
+          meets the requirements. Published documents keep their name and
+          number.
+        </span>
+        {editable ? (
+          <Seg
+            label="Document issued to clients"
+            items={[
+              ["report", "Report of Analysis"],
+              ["coa", "Certificate of Analysis"],
+            ]}
+            value={v.mode}
+            onChange={(m) => set({ mode: m })}
+          />
+        ) : (
+          <b className="t-sm" id="cd-mode">
+            {report ? v.title : "Certificate of Analysis"}
+          </b>
+        )}
+        {report ? (
+          editable && (
+            <>
+              <TextField
+                id="cd-title"
+                label="Printed title"
+                value={v.title}
+                onChange={(t) => set({ title: t })}
+                error={err.title ?? null}
+                help="Numbered RPT-{job order}-{revision}, for example RPT-JO-2026-0120-1."
+              />
+              <TextArea
+                id="cd-terms"
+                label="Terms at the foot of each page"
+                value={v.terms}
+                rows={2}
+                onChange={(t) => set({ terms: t })}
+              />
+              {err.terms && <span className="help err">{err.terms}</span>}
+            </>
+          )
+        ) : (
+          <Note icon="info">
+            Printed with the title, statement and terms of the active version
+            below, numbered CoA-{"{job order}"}-{"{revision}"}.
+          </Note>
+        )}
+        {err.form && <span className="help err">{err.form}</span>}
+        {editable && (
+          <span className="row g8">
+            <Button
+              type="primary"
+              id="cd-save"
+              disabled={!dirty || save.isPending}
+              onClick={() => save.mutate(v)}
+            >
+              Save
+            </Button>
+            {dirty && (
+              <Button
+                onClick={() => {
+                  setDraft(null);
+                  setErr({});
+                }}
+              >
+                Cancel
+              </Button>
+            )}
+          </span>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 export function Templates({ editable: wide }: { editable: boolean }) {
   const { data = [], isLoading } = useConfigList<Template>("templates");
-  const bp = useBreakpoint();
+  const bp = useBreakpoint(),
+    w = useDoc();
   const editable = wide || bp === "phone";
   // the open version lives in the URL (?v=), so Config can drop its own breadcrumb while the editor shows its three levels
   const [sp, setSp] = useSearchParams();
@@ -979,8 +1099,9 @@ export function Templates({ editable: wide }: { editable: boolean }) {
     ) : null;
   return (
     <>
+      <ClientDocumentCard editable={editable} />
       <Card
-        title="House CoA template"
+        title="House template"
         actions={
           editable && (
             <Button
@@ -998,8 +1119,8 @@ export function Templates({ editable: wide }: { editable: boolean }) {
       >
         <span className="t-sm c-sec">
           {bp === "phone"
-            ? "One template in v1. Activating a version changes new CoAs only."
-            : "One template in v1; templates per client are next goal. Activating a version changes new CoAs only."}
+            ? `One template in v1. Activating a version changes new ${w.abbrs} only.`
+            : `One template in v1; templates per client are next goal. Activating a version changes new ${w.abbrs} only.${w.mode === "report" ? " While the document is a Report of Analysis, its title and terms come from the card above." : ""}`}
         </span>
         {bp === "phone" ? (
           <div className="col">
@@ -1096,7 +1217,8 @@ function TemplateEditor({
   phone?: boolean;
   onBack: () => void;
 }) {
-  const draft = t.status === "draft" && editable;
+  const draft = t.status === "draft" && editable,
+    w = useDoc();
   const lab = useQuery({
     queryKey: ["config", "settings", "laboratory"],
     queryFn: () =>
@@ -1241,7 +1363,7 @@ function TemplateEditor({
             block
             onClick={() => setShow(true)}
           >
-            Preview certificate
+            Preview {w.noun}
           </Button>
         )}
         {draft && phone && (
@@ -1257,7 +1379,7 @@ function TemplateEditor({
               Activate version {t.revision}
             </Button>
             <span className="help">
-              Activating makes version {t.revision} the template for new CoAs
+              Activating makes version {t.revision} the template for new {w.abbrs}
               only.
             </span>
           </>
@@ -1324,11 +1446,11 @@ function TemplateEditor({
           className="fullscreen"
           style={{ position: "fixed", zIndex: 60 }}
           role="dialog"
-          aria-label="Certificate preview"
+          aria-label={`${w.Noun} preview`}
         >
           <div className="fh">
             <Button iconOnly icon="caret-left" label="Back" size="touch"onClick={() => setShow(false)} />
-            <b className="t-sm w6">Preview certificate</b>
+            <b className="t-sm w6">Preview {w.noun}</b>
           </div>
           <div className="fb" style={{ background: "var(--surface-muted)" }}>
             <FitPage>{page}</FitPage>

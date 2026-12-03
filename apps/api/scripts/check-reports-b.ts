@@ -167,7 +167,7 @@ ok("the versions list shows the reason", (await call(T.adm, "GET", `/reports/coa
 /* ---------- the list, the zip, the RoA page ---------- */
 const l1 = await call(T.adm, "GET", `/reports?kind=coa&period=all&q=${NO}`);
 ok("the list finds the certificates of a job order, with counts", l1.status === 200 && l1.body.total === 2 && l1.body.counts.superseded === 1 && l1.body.counts.published === 1, JSON.stringify(l1.body.counts));
-ok("a row carries what the table prints", l1.body.rows.some((r: any) => r.number === `CoA-${NO}-2` && r.status === "published" && /Bambang/.test(r.signatory)));
+ok("a row carries what the table prints", l1.body.rows.some((r: any) => /^(CoA|RPT)-/.test(r.number) && r.number.endsWith(`-${NO}-2`) && r.status === "published" && /Bambang/.test(r.signatory)));
 const l2 = await call(T.adm, "GET", `/reports?kind=coa&period=all&status=superseded&q=${NO}`);
 ok("a status chip filters", l2.body.total === 1 && l2.body.rows[0].status === "superseded");
 const lAll = await call(T.adm, "GET", "/reports?kind=coa&period=all");

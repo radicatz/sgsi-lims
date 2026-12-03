@@ -7,6 +7,7 @@ import { z } from "zod";
 import { asUser, type Tx } from "../db";
 import { authenticate, requireAny } from "../auth";
 import { configBRoutes } from "./config-b";
+import { CLIENT_DOC_DEFAULT } from "@sgsi/shared";
 
 const SCREEN = "Configuration";
 const fail = (reply: FastifyReply, code: number, key: string, message: string, field?: string) => reply.code(code).send({ code: key, text: message, ...(field ? { field } : {}) });
@@ -38,15 +39,23 @@ const Numbering = z.object({
   sample_id: pattern(/\{NNN\}/, "Include {NNN}, the running number per client and day."), sample_code: pattern(/\{NNN\}/, "Include {NNN}."),
   coa: pattern(/\{revision\}/, "Include {revision}."), sample_no_width: z.number().int().min(3, "At least 3 digits.").max(5, "At most 5 digits."),
 });
-const SETTINGS = { security: Security, laboratory: Laboratory, numbering: Numbering } as const;
+// the document issued to clients (CoA_Off_and_Rapid_Plan.md s2.4): a Report of Analysis until SGSI may publish certificates
+const ClientDocument = z.object({
+  mode: z.enum(["report", "coa"]),
+  title: z.string().trim().min(2, "Enter the title.").max(80, "At most 80 characters.")
+    .refine((t) => !/certif/i.test(t), "A report can't be called a certificate. Choose Certificate of Analysis instead."),
+  terms: z.string().trim().max(200, "At most 200 characters.").optional().default(""),
+});
+const SETTINGS = { security: Security, laboratory: Laboratory, numbering: Numbering, client_document: ClientDocument } as const;
 type SettingKey = keyof typeof SETTINGS;
 export const SETTING_DEFAULTS: Record<SettingKey, Record<string, unknown>> = {
   security: { lock_after_attempts: 5, lock_minutes: 15, idle_sign_out_minutes: 30, warn_before_seconds: 60, min_password_length: 10, require_letter_and_number: true,
     require_special_character: false, forbid_email_in_password: true, reset_link_minutes: 60, invite_days: 7 },
   laboratory: { name: "PT Sentra Geo Survey Indonesia", address: "Jl. Rapak Indah No. 120, Loa Bakung, Sungai Kunjang, Samarinda, Kalimantan Timur 75243, Indonesia", accreditation: "LP-1234-IDN", place_of_issue: "Samarinda", branches: [{ code: "RI", name: "Rapak Indah" }] },
   numbering: { job_order: "JO-{YYYY}-{NNNN}", batch: "B-{YYYY}-{NNNN}", sample_id: "SG.{YYMMDD}.{CCC}.{BB}.{NNN}", sample_code: "{CCC}.{BB}.{NNN}.{LOT}", coa: "CoA-{job_order}-{revision}", sample_no_width: 3 },
+  client_document: { ...CLIENT_DOC_DEFAULT },
 };
-const Key = z.object({ key: z.enum(["security", "laboratory", "numbering"]) });
+const Key = z.object({ key: z.enum(["security", "laboratory", "numbering", "client_document"]) });
 
 /* ---------- list items ---------- */
 const LIST_KEYS = ["sample_condition", "hold_reason", "photo_tag", "lithology_kind", "send_channel", "not_received_reason", "sample_type"] as const;

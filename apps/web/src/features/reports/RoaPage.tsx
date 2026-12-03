@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "../../app/api";
-import { useBreakpoint } from "../../app/session";
+import { useBreakpoint, useDoc } from "../../app/session";
 import {
   Alert,
   Badge,
@@ -20,6 +20,7 @@ import {
 } from "../../components";
 import { COA_STATUS } from "./status";
 import { DocThumb } from "./DocThumb";
+import { standardLabel } from "@sgsi/shared";
 
 interface Roa {
   id: string;
@@ -51,7 +52,8 @@ export function RoaPage() {
     nav = useNavigate(),
     bp = useBreakpoint(),
     phone = bp === "phone",
-    desk = bp === "desktop";
+    desk = bp === "desktop",
+    w = useDoc();
   const q = useQuery({
     queryKey: ["roa-page", no],
     queryFn: () => api<Roa>(`/reports/roa/${no}`),
@@ -220,7 +222,7 @@ export function RoaPage() {
               <KV k="Client">{d.company}</KV>
               <KV k="Samples">{d.batch.samples} samples</KV>
               <KV k="Standard">
-                {d.batch.standard === "GBT" ? "GB/T" : d.batch.standard}
+                {standardLabel(d.batch.standard)}
               </KV>
               <KV k="Uploaded">
                 <span className="row g8 wrap">
@@ -282,7 +284,7 @@ export function RoaPage() {
                 </div>
               ) : (
                 <span className="t-sm c-mut">
-                  No CoA is built from this batch yet.
+                  No {w.abbr} is built from this batch yet.
                 </span>
               )}
             </Card>

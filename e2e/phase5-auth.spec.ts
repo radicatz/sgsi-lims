@@ -31,7 +31,7 @@ test.describe.serial("sign in, links and the tablet sidebar", () => {
     await page.goto("/login");
     const size = info.project.name;
     await expect(page.getByRole("heading", { name: "Sign in", level: 1 })).toBeVisible();
-    await expect(page.getByText("Coal analysis, from job order to certificate.")).toBeVisible();
+    await expect(page.getByText("Coal analysis, from job order to report.")).toBeVisible();
     await expect(page.locator(".abrandpanel")).toHaveCount(size === "desktop" ? 1 : 0);
     if (size === "desktop") await expect(page.getByText("Laboratory information system for coal analysis")).toBeVisible();
     // desktop: the white logo on the brand panel; tablet: white above the card on navy; phone: the colour logo on the shell

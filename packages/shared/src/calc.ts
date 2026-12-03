@@ -24,7 +24,7 @@ export function fixedCarbon(im: Num, ash: Num, vm: Num): string | null {
   return new Decimal(100).minus(a).minus(b).minus(c).toFixed(2);
 }
 
-export type Standard = "ISO" | "ASTM" | "GBT";
+export type Standard = "ISO" | "ASTM" | "GBT" | "RAPID";
 const J_PER_CAL = new Decimal("4.1868");
 const half = (d: Decimal, places: number) => d.toDecimalPlaces(places, Decimal.ROUND_HALF_UP);
 
@@ -46,13 +46,14 @@ export function hydrogenSeyler(gcvAdb: Num, vmAdb: Num, im: Num, ash: Num): stri
  *  - ISO 1928:     NCV ar (J/g) = GCV ar × 4.1868 − 206 × H ar − 23.05 × TM
  *  - GB/T 213:     the same with 23 × TM
  *  - ASTM D5865:   NCV ar = GCV ar − 5.72 × 9 × (H ar + 0.1119 × TM), the hydrogen of the moisture added back
+ *  - Rapid:        the ASTM formula (CoA_Off_and_Rapid_Plan.md decision P-2, until the lab answers follow-up C1)
  *  where X ar = X adb × (100 − TM) / (100 − IM). Checked against the shipment workbook (Test Report #2): ISO 4745, ASTM 4730. */
 export function netCalorific(gcvAdb: Num, tm: Num, im: Num, hAdb: Num, standard: Standard = "ISO"): string | null {
   const [g, t, i, h] = [dec(gcvAdb), dec(tm), dec(im), dec(hAdb)];
   if (!g || !t || !i || !h) return null;
   const k = new Decimal(100).minus(t).dividedBy(new Decimal(100).minus(i));   // ADB to AR
   const gAr = g.times(k), hAr = h.times(k);
-  const net = standard === "ASTM"
+  const net = standard === "ASTM" || standard === "RAPID"
     ? gAr.minus(new Decimal("5.72").times(9).times(hAr.plus(new Decimal("0.1119").times(t))))
     : gAr.times(J_PER_CAL).minus(new Decimal(206).times(hAr)).minus(new Decimal(standard === "GBT" ? "23" : "23.05").times(t)).dividedBy(J_PER_CAL);
   return half(net, 0).toFixed(0);

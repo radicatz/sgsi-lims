@@ -145,7 +145,7 @@ test.describe.serial("phase 5 gate", () => {
     await ok(call(request, admin, "POST", `/batches/${batch}/complete`));
     const coa = (await ok(call<{ id: string }>(request, admin, "POST", `/orders/${order}/coa`))).id;
     await ok(call(request, admin, "POST", `/reports/coa/${coa}/send`));
-    await sees(page, manager, `CoA for ${order} waits for your signature`);                   // N9 to the signatory
+    await sees(page, manager, new RegExp(`(CoA|Report) for ${order} waits for your signature`));                   // N9 to the signatory
     await ok(call(request, manager, "POST", `/reports/coa/${coa}/sign`, { password: PW }));
 
     // 6. the CSO finds it in CoAs to send and marks it sent; the job order is Delivered

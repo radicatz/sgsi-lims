@@ -8,6 +8,7 @@ import { authenticate, requireAny } from "../auth";
 import { BATCH_RE, NoParam, SCREEN, dayText, fail, logStep, nextBatchNo, notify, runAs, runAsActor, shownStatus, todayIso, uuid } from "../batch-lib";
 import { batchReceptionRoutes } from "./batches-reception";
 import { batchResultsRoutes } from "./batches-results";
+import { STANDARDS } from "@sgsi/shared";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const STAGES = ["created", "preparation", "prep_finished", "analysis", "analysis_finished", "completed"] as const;
@@ -26,7 +27,7 @@ const Create = z.object({
   batchNo: z.string().trim().regex(BATCH_RE, "Pattern B-YYYY-NNNN. The number must be unique."),
   batchDate: z.string().regex(DATE, "Pick the batch date."),
   deadlineOn: z.string().regex(DATE, "Pick a date.").nullable().optional(),
-  standard: z.enum(["ASTM", "ISO", "GBT"]),
+  standard: z.enum(STANDARDS),
   sampleIds: z.array(uuid).min(1, "Tick at least one sample.").max(2000),
   parameterIds: z.array(uuid).min(1, "Choose at least one parameter.").max(100),
   priority: z.enum(["Standard", "Urgent"]).default("Standard"),

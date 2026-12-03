@@ -35,7 +35,9 @@ export const printName = (p: CertParam): string => {
 };
 /** "ASTM D3175-20", "ISO 1171:2010", "GB/T 212-2008" */
 export const methodLabel = (family: string, code: string, edition: string): string =>
-  family === "ASTM" ? `ASTM ${code}-${edition.slice(-2)}` : family === "ISO" ? `ISO ${code}:${edition}` : `GB/T ${code}-${edition}`;
+  family === "ASTM" ? `ASTM ${code}-${edition.slice(-2)}` : family === "ISO" ? `ISO ${code}:${edition}`
+    // Rapid: the code is the lab's full citation ("ASTM D3302", later perhaps "ASTM D7582" for TGA), marked as the quick analysis
+    : family === "RAPID" ? `${code}-${edition.slice(-2)} (rapid)` : `GB/T ${code}-${edition}`;
 
 const num = (s: string | null | undefined): number | null => (s == null || s === "" ? null : Number.isFinite(Number(s)) ? Number(s) : null);
 const sub = (...xs: Array<string | null>): string | null => {   // 100 − x1 − x2 …, from the rounded printed values
@@ -84,11 +86,13 @@ export function buildRows(params: CertParam[], s: CertSampleInput, bases: CertBa
     const x = v(valueKey(p.code, p.itemId));
     if (!x) { row(p, bases.map(() => DASH)); continue; }
     if (p.code === "FC" && !p.itemId) {
-      // fixed carbon: by difference on each basis, from the rounded printed values of that basis (D-13); a basis with a missing input converts the stored value
+      // fixed carbon: the stored ADB value converted to each basis, like the other parameters (D-13, changed Dec 3, 2026: the lab's sample RoA
+      // prints it so; on its four samples the difference of rounded values would give 33.00, 32.24, 31.14 where it prints 32.99, 32.25, 31.13).
+      // The difference of the rounded values of that basis is kept only for a value that cannot be converted.
       const g = (c: string, b: CertBasis) => made[c]?.[b] ?? null;
       const diff: Partial<Record<CertBasis, string | null>> = { adb: sub(g("IM", "adb"), g("ASH", "adb"), g("VM", "adb")), db: sub(g("ASH", "db"), g("VM", "db")), daf: sub(g("VM", "daf")), ar: sub(g("TM", "ar"), g("ASH", "ar"), g("VM", "ar")) };
-      const fall = x.value != null && x.basis === "adb" ? conv(x.value, p.decimals) : ({} as Partial<Record<CertBasis, string | null>>);
-      row(p, bases.map((b) => diff[b] ?? fall[b] ?? DASH));
+      const converted = x.value != null && x.basis === "adb" ? conv(x.value, p.decimals) : ({} as Partial<Record<CertBasis, string | null>>);
+      row(p, bases.map((b) => converted[b] ?? diff[b] ?? DASH));
       continue;
     }
     const c = cellsFor(p, x);

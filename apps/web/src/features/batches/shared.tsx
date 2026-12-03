@@ -1,10 +1,10 @@
 // Shared parts of the batch screens (Batch_Build_Design.md): types, status words and tones, dates, and where a batch opens.
-import { BATCH_STATUS, type BatchStatus } from "@sgsi/shared";
+import { BATCH_STATUS, type BatchStatus, STANDARD_LABEL, type StandardCode } from "@sgsi/shared";
 import type { Tone } from "../../components";
 
 export type { BatchStatus };
-export type Std = "ASTM" | "ISO" | "GBT";
-export const STD_LABEL: Record<Std, string> = { ASTM: "ASTM", ISO: "ISO", GBT: "GB/T" };
+export type Std = StandardCode;
+export const STD_LABEL: Record<Std, string> = STANDARD_LABEL;
 export const STATUS_LABEL = (s: string) => BATCH_STATUS[s as BatchStatus]?.[0] ?? s;
 export const STATUS_TONE = (s: string) => (BATCH_STATUS[s as BatchStatus]?.[1] ?? "grey") as Tone;
 /** The chips of the list (spec S-07): Receiving is a badge of the Created chip. */

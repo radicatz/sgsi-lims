@@ -14,6 +14,7 @@ import { NoParam, fail, notify, runAsActor, todayIso, uuid } from "../batch-lib"
 import { buildPayload, leftOut, orderedParameters, signingImages, type ReportRow } from "../certificate-data";
 import { PdfUnavailable, certAssets, renderPdf } from "../pdf";
 import { issueCertificate } from "../certificate-issue";
+import { clientDoc } from "../client-doc";
 
 const SCREEN = "Reports";
 const IdParam = z.object({ id: uuid });
@@ -123,11 +124,11 @@ export async function reportRoutes(app: FastifyInstance) {
       const [n] = await tx`select count(*)::int as total, count(*) filter (where status = 'completed')::int as done from batches where job_order_id = ${j.id}`;
       if (!n!.total || n!.done !== n!.total) return { code: 409, key: "not_ready", text: `Every batch must be completed first (${n!.done} of ${n!.total}).` };
       const [open] = await tx`select id from reports where job_order_id = ${j.id} and kind = 'coa' and status in ('draft', 'awaiting_signature')`;
-      if (open) return { code: 409, key: "exists", text: "A CoA is already being prepared for this job order.", id: open.id as string };
+      if (open) return { code: 409, key: "exists", text: "A report is already being prepared for this job order.", id: open.id as string };
       const [cur] = await tx`select report_no from reports where job_order_id = ${j.id} and kind = 'coa' and status = 'issued'`;
       if (cur) return { code: 409, key: "published", text: `${cur.report_no} is already published. Revise it to change it.` };
       const [tpl] = await tx`select id from report_templates where kind = 'coa' and status = 'current' order by company_id nulls first limit 1`;
-      if (!tpl) return { code: 409, key: "no_template", text: "No CoA template is active. Activate one in Configuration, Report templates." };
+      if (!tpl) return { code: 409, key: "no_template", text: "No report template is active. Activate one in Configuration, Report templates." };
       // the signatory: the job order's, else the client's default, else the Manager; only people who can sign
       const who = await signers(tx);
       const [rule] = await tx`select signatory_id from signatory_rules where kind = 'coa' and active and company_id = ${j.company_id} and signatory_id is not null order by priority limit 1`;
@@ -172,7 +173,7 @@ export async function reportRoutes(app: FastifyInstance) {
       const voided = rep.status === "void" ? (await tx`select r.void_reason as reason, r.voided_at as at, (select full_name from profiles where id = r.voided_by) as by from reports r where r.id = ${rep.id}`)[0] : null;
       return { rep, x: x as Record<string, any>, versions, deliveries, ordered, contacts, who, left, reported, channels, voided, defaults: { bases: (dco?.coa_bases as string[] | null) ?? null, signatoryId: (drule?.signatory_id as string | undefined) ?? null } };
     });
-    if (!d) return fail(reply, 404, "not_found", "This certificate was not found.");
+    if (!d) return fail(reply, 404, "not_found", "This report was not found.");
     const { rep, x } = d, open = rep.status === "draft" || rep.status === "awaiting_signature", mine = rep.signatory_id === uid(req);
     const chosen = new Set((rep.parameter_ids as string[]) ?? []);
     const payload = x.payload as { bases?: string[]; samples?: unknown[]; jobOrder?: { receivedOn?: string } } | null;
@@ -188,7 +189,7 @@ export async function reportRoutes(app: FastifyInstance) {
       id: rep.id, number: rep.report_no, revision: rep.revision, status: rep.status, orderNo: x.order_no, company: x.company, companyId: x.company_id,
       sent: d.deliveries.length > 0, pages: rep.page_count,
       contents: {
-        template: `${x.template_name ?? "House CoA template"}, version ${x.template_rev ?? 1}`, bases: (rep.bases as string[]), reported: d.reported, left: d.left,
+        template: `${x.template_name ?? "House report template"}, version ${x.template_rev ?? 1}`, bases: (rep.bases as string[]), reported: d.reported, left: d.left,
         parameters: d.ordered.map((p) => ({ id: p.id, code: p.code, label: p.label, on: !chosen.size || chosen.has(p.id as string) })),
         attention: { id: rep.attention_contact_id ?? x.contact_id, name: x.attention_name ?? "" }, contacts: d.contacts.map((c) => ({ id: c.id, name: c.name })),
         clientReference: rep.client_reference ?? x.order_reference ?? "", remarks: rep.remarks ?? "", onBehalfOf: rep.on_behalf_of ?? "",
@@ -221,8 +222,8 @@ export async function reportRoutes(app: FastifyInstance) {
   r.patch("/reports/coa/:id", { preHandler: requireAny("report.publish"), schema: { params: IdParam, body: PatchBody } }, async (req, reply) => {
     const b = req.body;
     const res = await as(req, async (tx) => {
-      const rep = await reportOf(tx, req.params.id, true); if (!rep) return { code: 404, key: "not_found", text: "This certificate was not found." };
-      if (rep.status !== "draft") return { code: 409, key: "locked", text: rep.status === "awaiting_signature" ? "It waits for a signature. Withdraw it to change it." : "A published certificate can't change. Revise it instead." };
+      const rep = await reportOf(tx, req.params.id, true); if (!rep) return { code: 404, key: "not_found", text: "This report was not found." };
+      if (rep.status !== "draft") return { code: 409, key: "locked", text: rep.status === "awaiting_signature" ? "It waits for a signature. Withdraw it to change it." : "A published report can't change. Revise it instead." };
       if (b.signatoryId && !(await mayBeSignatory(tx, b.signatoryId))) return { code: 422, key: "invalid", text: "Choose a person with signing rights.", field: "signatoryId" };
       if (b.parameterIds) {
         const ok = new Set((await orderedParameters(tx, rep.job_order_id)).map((p) => p.id as string));
@@ -243,7 +244,7 @@ export async function reportRoutes(app: FastifyInstance) {
 
   r.delete("/reports/coa/:id", { preHandler: requireAny("report.publish"), schema: { params: IdParam } }, async (req, reply) => {
     const res = await as(req, async (tx) => {
-      const rep = await reportOf(tx, req.params.id, true); if (!rep) return { code: 404, key: "not_found", text: "This certificate was not found." };
+      const rep = await reportOf(tx, req.params.id, true); if (!rep) return { code: 404, key: "not_found", text: "This report was not found." };
       if (rep.status !== "draft") return { code: 409, key: "locked", text: "Only a draft can be deleted." };
       await tx`delete from report_sources where report_id = ${rep.id}`; await tx`delete from reports where id = ${rep.id}`;
       return { ok: true as const, orderNo: rep.order_no };
@@ -255,7 +256,7 @@ export async function reportRoutes(app: FastifyInstance) {
   /* ================= send for signature, withdraw, return ================= */
   r.post("/reports/coa/:id/send", { preHandler: requireAny("report.publish"), schema: { params: IdParam } }, async (req, reply) => {
     const res = await as(req, async (tx) => {
-      const rep = await reportOf(tx, req.params.id, true); if (!rep) return { code: 404, key: "not_found", text: "This certificate was not found." };
+      const rep = await reportOf(tx, req.params.id, true); if (!rep) return { code: 404, key: "not_found", text: "This report was not found." };
       if (rep.status !== "draft") return { code: 409, key: "locked", text: "It was already sent for signature." };
       if (!rep.signatory_id || !(await mayBeSignatory(tx, rep.signatory_id))) return { code: 409, key: "no_signatory", text: "Choose a person with signing rights first." };
       if (!(rep.bases as string[]).length) return { code: 409, key: "no_bases", text: "Choose at least one basis." };
@@ -267,13 +268,14 @@ export async function reportRoutes(app: FastifyInstance) {
       return { ok: true as const, order: rep.order_no, signatory: rep.signatory_id, by: (me?.full_name as string | undefined) ?? "a colleague" };
     });
     if ("code" in res) { const e = res as { code: number; key: string; text: string }; return fail(reply, e.code, e.key, e.text); }
-    await noteAll(req, (tx) => notify(tx, { event: "N9", title: `CoA for ${res.order} waits for your signature`, body: `Sent by ${res.by}.`, link: `/reports/coa/${req.params.id}` }, { users: [res.signatory] }, uid(req)));
+    const w = await clientDoc();
+    await noteAll(req, (tx) => notify(tx, { event: "N9", title: `${w.Abbr} for ${res.order} waits for your signature`, body: `Sent by ${res.by}.`, link: `/reports/coa/${req.params.id}` }, { users: [res.signatory] }, uid(req)));
     return { ok: true };
   });
 
   r.post("/reports/coa/:id/withdraw", { preHandler: requireAny("report.publish"), schema: { params: IdParam } }, async (req, reply) => {
     const res = await as(req, async (tx) => {
-      const rep = await reportOf(tx, req.params.id, true); if (!rep) return { code: 404, key: "not_found", text: "This certificate was not found." };
+      const rep = await reportOf(tx, req.params.id, true); if (!rep) return { code: 404, key: "not_found", text: "This report was not found." };
       if (rep.status !== "awaiting_signature") return { code: 409, key: "locked", text: "It does not wait for a signature." };
       await tx`update reports set status = 'draft', sent_for_signature_by = null, sent_for_signature_at = null where id = ${rep.id}`;
       return { ok: true as const };
@@ -284,7 +286,7 @@ export async function reportRoutes(app: FastifyInstance) {
 
   r.post("/reports/coa/:id/return", { preHandler: requireAny("report.sign"), schema: { params: IdParam, body: ReturnBody } }, async (req, reply) => {
     const res = await runAsActor(req, SCREEN, async (tx) => {
-      const rep = await reportOf(tx, req.params.id, true); if (!rep) return { code: 404, key: "not_found", text: "This certificate was not found." };
+      const rep = await reportOf(tx, req.params.id, true); if (!rep) return { code: 404, key: "not_found", text: "This report was not found." };
       if (rep.status !== "awaiting_signature") return { code: 409, key: "locked", text: "It does not wait for a signature." };
       if (rep.signatory_id !== uid(req)) return { code: 403, key: "not_signatory", text: "Only the person named as signatory can return it." };
       await tx`update reports set status = 'draft', return_comment = ${req.body.comment}, returned_by = ${uid(req)}, returned_at = now(), sent_for_signature_by = null, sent_for_signature_at = null where id = ${rep.id}`;
@@ -292,7 +294,8 @@ export async function reportRoutes(app: FastifyInstance) {
       return { ok: true as const, order: rep.order_no, to: rep.sent_for_signature_by, who: me!.full_name as string };
     });
     if ("code" in res) { const e = res as { code: number; key: string; text: string }; return fail(reply, e.code, e.key, e.text); }
-    if (res.to) await noteAll(req, (tx) => notify(tx, { event: "N10", title: `CoA for ${res.order} was returned`, body: `${res.who}: ${req.body.comment}`, link: `/reports/coa/${req.params.id}` }, { users: [res.to as string] }, uid(req)));
+    const w = await clientDoc();
+    if (res.to) await noteAll(req, (tx) => notify(tx, { event: "N10", title: `${w.Abbr} for ${res.order} was returned`, body: `${res.who}: ${req.body.comment}`, link: `/reports/coa/${req.params.id}` }, { users: [res.to as string] }, uid(req)));
     return { ok: true };
   });
 
@@ -300,9 +303,9 @@ export async function reportRoutes(app: FastifyInstance) {
   r.post("/reports/coa/:id/sign", { preHandler: requireAny("report.sign"), schema: { params: IdParam, body: SignBody }, config: { rateLimit: { max: 10, timeWindow: "1 minute" } } }, async (req, reply) => {
     // only the signed-in user who is the CoA's signatory can sign; checked before the password, so a colleague's attempts are not counted against the signatory
     const pre = await runAsActor(req, SCREEN, async (tx) => {
-      const rep = await reportOf(tx, req.params.id); if (!rep) return { code: 404, key: "not_found", text: "This certificate was not found." };
+      const rep = await reportOf(tx, req.params.id); if (!rep) return { code: 404, key: "not_found", text: "This report was not found." };
       if (rep.status !== "awaiting_signature") return { code: 409, key: "locked", text: rep.status === "draft" ? "It has not been sent for signature." : "It is already signed." };
-      if (rep.signatory_id !== uid(req)) { const [s] = await tx`select full_name from profiles where id = ${rep.signatory_id}`; return { code: 403, key: "not_signatory", text: `Only ${s?.full_name ?? "the named signatory"} can sign this certificate.` }; }
+      if (rep.signatory_id !== uid(req)) { const [s] = await tx`select full_name from profiles where id = ${rep.signatory_id}`; return { code: 403, key: "not_signatory", text: `Only ${s?.full_name ?? "the named signatory"} can sign this report.` }; }
       return null;
     });
     if (pre) return fail(reply, pre.code, pre.key, pre.text);
@@ -329,27 +332,27 @@ export async function reportRoutes(app: FastifyInstance) {
   /* ================= the document: preview, download, print ================= */
   r.get("/reports/coa/:id/pdf", { schema: { params: IdParam } }, async (req, reply) => {
     const rep = await as(req, (tx) => reportOf(tx, req.params.id));   // row-level security: a draft is read by the Lab admin side only, a waiting CoA also by its signatory
-    if (!rep || rep.kind !== "coa") return fail(reply, 404, "not_found", "This certificate was not found.");
+    if (!rep || rep.kind !== "coa") return fail(reply, 404, "not_found", "This report was not found.");
     const done = rep.status === "issued" || rep.status === "superseded" || rep.status === "void";
     if (done && !can(req, "coa.download") && !can(req, "report.publish")) return fail(reply, 403, "forbidden", "Your role doesn't include this action.");
     try {
       let pdf: Buffer;
       if (done && rep.storage_path) {
         const { data, error } = await admin.storage.from(BUCKET).download(rep.storage_path);
-        if (error || !data) return fail(reply, 404, "no_file", "The file of this certificate is missing.");
+        if (error || !data) return fail(reply, 404, "no_file", "The file of this report is missing.");
         pdf = Buffer.from(await data.arrayBuffer());
       } else {
         const p = await as(req, (tx) => buildPayload(tx, rep, { draft: true, number: null, issuedOn: null, verifyCode: null }));
         pdf = (await renderPdf(p, certAssets(null, null))).pdf;   // a draft is rendered on the spot and not stored
       }
-      return reply.header("content-type", "application/pdf").header("content-disposition", `inline; filename="${rep.report_no ?? "Draft-CoA"}.pdf"`).header("cache-control", "no-store").send(pdf);
+      return reply.header("content-type", "application/pdf").header("content-disposition", `inline; filename="${rep.report_no ?? "Draft"}.pdf"`).header("cache-control", "no-store").send(pdf);
     } catch (e) { return pdfError(reply, e); }
   });
 
   r.post("/reports/coa/:id/print", { preHandler: requireAny("coa.download", "report.publish"), schema: { params: IdParam } }, async (req, reply) => {
     const res = await runAsActor(req, SCREEN, async (tx) => {
-      const rep = await reportOf(tx, req.params.id, true); if (!rep) return { code: 404, key: "not_found", text: "This certificate was not found." };
-      if (rep.status === "draft" || rep.status === "awaiting_signature") return { code: 409, key: "not_published", text: "Only a published certificate is printed." };
+      const rep = await reportOf(tx, req.params.id, true); if (!rep) return { code: 404, key: "not_found", text: "This report was not found." };
+      if (rep.status === "draft" || rep.status === "awaiting_signature") return { code: 409, key: "not_published", text: "Only a published report is printed." };
       const [u] = await tx`update reports set print_count = print_count + 1, last_printed_at = now() where id = ${rep.id} returning print_count`;
       return { ok: true as const, count: u!.print_count as number };
     });
@@ -367,7 +370,7 @@ export async function reportRoutes(app: FastifyInstance) {
       const who = (await signers(tx)).find((s) => s.id === req.body.signatoryId);
       if (!who) return { code: 422, key: "invalid", text: "Choose a person with signing rights.", field: "signatoryId" };
       const [pub] = await tx`select id from reports where job_order_id = ${j.id} and kind = 'coa' and status = 'issued'`;
-      if (pub) return { code: 409, key: "published", text: "The CoA is signed. Revise it to change the signatory." };
+      if (pub) return { code: 409, key: "published", text: "The report is signed. Revise it to change the signatory." };
       await tx`update job_orders set signatory_id = ${who.id}, signatory_name = ${who.name}, signatory_title = ${who.title} where id = ${j.id}`;
       const [open] = await tx`select id, status::text as status, signatory_id from reports where job_order_id = ${j.id} and kind = 'coa' and status in ('draft', 'awaiting_signature') for update`;
       let moved: { id: string; from: string | null } | null = null;
@@ -379,10 +382,10 @@ export async function reportRoutes(app: FastifyInstance) {
     });
     if ("code" in res) { const e = res as { code: number; key: string; text: string; field?: string }; return fail(reply, e.code, e.key, e.text, e.field); }
     if (res.moved) {
-      const m = res.moved;
+      const m = res.moved, w = await clientDoc();
       await noteAll(req, async (tx) => {
-        await notify(tx, { event: "N9", title: `CoA for ${res.order} waits for your signature`, body: "The signatory was changed.", link: `/reports/coa/${m.id}` }, { users: [res.who] }, uid(req));
-        if (m.from) await notify(tx, { event: "N9", title: `CoA for ${res.order} no longer waits for you`, body: "Another signatory was named.", link: `/reports/coa/${m.id}` }, { users: [m.from] }, uid(req));
+        await notify(tx, { event: "N9", title: `${w.Abbr} for ${res.order} waits for your signature`, body: "The signatory was changed.", link: `/reports/coa/${m.id}` }, { users: [res.who] }, uid(req));
+        if (m.from) await notify(tx, { event: "N9", title: `${w.Abbr} for ${res.order} no longer waits for you`, body: "Another signatory was named.", link: `/reports/coa/${m.id}` }, { users: [m.from] }, uid(req));
       });
     }
     return { ok: true, moved: !!res.moved };
@@ -392,8 +395,8 @@ export async function reportRoutes(app: FastifyInstance) {
   r.post("/reports/coa/:id/deliveries", { preHandler: requireAny("coa.mark_sent"), schema: { params: IdParam, body: DeliveryBody } }, async (req, reply) => {
     const b = req.body;
     const res = await runAsActor(req, SCREEN, async (tx) => {
-      const rep = await reportOf(tx, req.params.id, true); if (!rep || rep.kind !== "coa") return { code: 404, key: "not_found", text: "This certificate was not found." };
-      if (rep.status !== "issued") return { code: 409, key: "locked", text: rep.status === "superseded" ? "A newer revision replaced this certificate. Send the newer one." : rep.status === "void" ? "This certificate was voided." : "Only a published certificate is sent." };
+      const rep = await reportOf(tx, req.params.id, true); if (!rep || rep.kind !== "coa") return { code: 404, key: "not_found", text: "This report was not found." };
+      if (rep.status !== "issued") return { code: 409, key: "locked", text: rep.status === "superseded" ? "A newer revision replaced this report. Send the newer one." : rep.status === "void" ? "This report was voided." : "Only a published report is sent." };
       if (b.sentOn > todayIso()) return { code: 422, key: "invalid", text: "The date can't be in the future.", field: "sentOn" };
       const ok = await tx`select value, needs_remark from lookups where list_key = 'send_channel' and active and value = any(${b.channels}::text[])`;
       if (ok.length !== new Set(b.channels).size) return { code: 422, key: "invalid", text: "Choose from the listed ways of sending.", field: "channels" };
@@ -410,8 +413,8 @@ export async function reportRoutes(app: FastifyInstance) {
   /* ================= Revise: a draft of the next revision, the published one stays current until the new one is signed ================= */
   r.post("/reports/coa/:id/revise", { preHandler: requireAny("report.revise"), schema: { params: IdParam, body: ReasonBody } }, async (req, reply) => {
     const res = await as(req, async (tx) => {
-      const rep = await reportOf(tx, req.params.id, true); if (!rep || rep.kind !== "coa") return { code: 404, key: "not_found", text: "This certificate was not found." };
-      if (rep.status !== "issued") return { code: 409, key: "locked", text: rep.status === "superseded" ? "A newer revision exists. Revise that one." : "Only the current published certificate is revised." };
+      const rep = await reportOf(tx, req.params.id, true); if (!rep || rep.kind !== "coa") return { code: 404, key: "not_found", text: "This report was not found." };
+      if (rep.status !== "issued") return { code: 409, key: "locked", text: rep.status === "superseded" ? "A newer revision exists. Revise that one." : "Only the current published report is revised." };
       const [open] = await tx`select id from reports where job_order_id = ${rep.job_order_id} and kind = 'coa' and status in ('draft', 'awaiting_signature')`;
       if (open) return { code: 409, key: "exists", text: "A revision is already being prepared for this job order.", id: open.id as string };
       const [rev] = await tx`select coalesce(max(revision), 0) + 1 as n from reports where job_order_id = ${rep.job_order_id} and kind = 'coa'`;
@@ -427,8 +430,8 @@ export async function reportRoutes(app: FastifyInstance) {
   /* ================= Void: the certificate keeps its file, its number is never reused ================= */
   r.post("/reports/coa/:id/void", { preHandler: requireAny("report.void"), schema: { params: IdParam, body: ReasonBody } }, async (req, reply) => {
     const res = await runAsActor(req, SCREEN, async (tx) => {
-      const rep = await reportOf(tx, req.params.id, true); if (!rep || rep.kind !== "coa") return { code: 404, key: "not_found", text: "This certificate was not found." };
-      if (rep.status !== "issued") return { code: 409, key: "locked", text: rep.status === "void" ? "It is already void." : rep.status === "superseded" ? "A newer revision replaced it. Void that one." : "Only a published certificate is voided." };
+      const rep = await reportOf(tx, req.params.id, true); if (!rep || rep.kind !== "coa") return { code: 404, key: "not_found", text: "This report was not found." };
+      if (rep.status !== "issued") return { code: 409, key: "locked", text: rep.status === "void" ? "It is already void." : rep.status === "superseded" ? "A newer revision replaced it. Void that one." : "Only a published report is voided." };
       await tx`update reports set status = 'void', void_reason = ${req.body.reason}, voided_by = ${uid(req)}, voided_at = now() where id = ${rep.id}`;
       await tx`update job_orders set status = 'in_progress' where id = ${rep.job_order_id} and status in ('reported', 'delivered')`;
       return { ok: true as const };

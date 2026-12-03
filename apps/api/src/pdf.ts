@@ -36,7 +36,7 @@ export async function renderPdf(payload: CertPayload, assets: CertAssets): Promi
   let res: Response;
   try { res = await fetch(`${env.GOTENBERG_URL}/forms/chromium/convert/html`, { method: "POST", body: fd, signal: AbortSignal.timeout(60_000) }); }
   catch { throw new PdfUnavailable("The PDF service is not available."); }
-  if (!res.ok) throw new PdfUnavailable(`The PDF service refused the certificate (${res.status}).`);
+  if (!res.ok) throw new PdfUnavailable(`The PDF service refused the document (${res.status}).`);
   const pdf = Buffer.from(await res.arrayBuffer());
   if (pdf.subarray(0, 5).toString("latin1") !== "%PDF-") throw new PdfUnavailable("The PDF service did not return a PDF.");
   const counts = [...pdf.toString("latin1").matchAll(/\/Type\s*\/Pages[^>]*?\/Count\s+(\d+)/g)].map((m) => Number(m[1]));

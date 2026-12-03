@@ -5,3 +5,4 @@ export * from "./schemas";
 export * from "./code128";
 export * from "./certificate";
 export * from "./roa";
+export * from "./clientDoc";

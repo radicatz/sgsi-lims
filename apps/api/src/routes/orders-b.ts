@@ -10,6 +10,7 @@ import { z } from "zod";
 import { asUser, system, type Tx } from "../db";
 import { requireAny } from "../auth";
 import { admin } from "../supabase";
+import { standardLabel } from "@sgsi/shared";
 
 const SCREEN = "Job orders";
 const BUCKET = "job-order-files";
@@ -302,7 +303,7 @@ export async function orderSliceBRoutes(app: FastifyInstance) {
 function buildHistory(rows: AuditRow[], names: Map<string, string>, orderNo: string): Entry[] {
   const fmt = (k: string, v: unknown): string | null => {
     if (v === null || v === undefined || v === "") return null;
-    if (Array.isArray(v)) return v.length ? v.map((x) => (x === "GBT" ? "GB/T" : String(x))).join(", ") : null;
+    if (Array.isArray(v)) return v.length ? v.map((x) => standardLabel(String(x))).join(", ") : null;
     if (typeof v === "boolean") return v ? "Yes" : "No";
     if (k === "status") return STATUS_WORD[v as string] ?? String(v);
     if (k === "ply_comp") return v === "comp" ? "Composite" : "Ply";

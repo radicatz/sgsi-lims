@@ -11,6 +11,7 @@ import {
   TextField,
   toast,
 } from "../../components";
+import { useDoc } from "../../app/session";
 
 interface Page {
   number: string | null;
@@ -34,7 +35,8 @@ export function MarkSentDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
-  const qc = useQueryClient();
+  const qc = useQueryClient(),
+    w = useDoc();
   const q = useQuery({
     queryKey: ["coa", id],
     queryFn: () => api<Page>(`/reports/coa/${id}`),
@@ -90,7 +92,7 @@ export function MarkSentDialog({
   };
   return (
     <Dialog
-      title="Mark CoA as sent"
+      title={`Mark ${w.abbr} as sent`}
       size="md"
       phone={phone}
       onClose={onClose}

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../app/api";
-import { useBreakpoint, useSession } from "../../app/session";
+import { useBreakpoint, useSession, useDoc } from "../../app/session";
 import {
   Alert,
   Badge,
@@ -40,6 +40,7 @@ import {
   shortDate,
   type OrderDetail,
 } from "./shared";
+import { standardLabel } from "@sgsi/shared";
 
 type Tab = "overview" | "samples" | "batches" | "files" | "coa" | "history";
 const KEYS = ["orders", "order"];
@@ -110,7 +111,8 @@ export function OrderPage() {
     nav = useNavigate(),
     bp = useBreakpoint(),
     phone = bp === "phone",
-    { me } = useSession();
+    { me } = useSession(),
+    w = useDoc();
   const [sp, setSp] = useSearchParams();
   const [cancel, setCancel] = useState(false),
     [close, setClose] = useState(false);
@@ -233,7 +235,7 @@ export function OrderPage() {
     { id: "samples" as Tab, label: "Samples", count: d.counts.samples },
     { id: "batches" as Tab, label: "Batches", count: d.counts.batches },
     { id: "files" as Tab, label: "Files", count: d.counts.files },
-    { id: "coa" as Tab, label: "CoA" },
+    { id: "coa" as Tab, label: w.Abbr },
     { id: "history" as Tab, label: "History" },
   ];
   return (
@@ -257,7 +259,7 @@ export function OrderPage() {
         />
       ) : (
         <Card>
-          <Stepper steps={steps(d)} />
+          <Stepper steps={steps(d, w.Abbr)} />
         </Card>
       )}
       <Tabs
@@ -319,7 +321,7 @@ export function OrderPage() {
 }
 
 /** The six steps of a job order's life, with what is known so far (spec 9.3). Later steps fill in with batches and reports. */
-function steps(d: OrderDetail) {
+function steps(d: OrderDetail, doc: string) {
   // every batch completed means the RoA step is done and the CoA is the current step (frame 03-05 Draft_in_progress)
   const batchesDone =
     d.counts.batches > 0 && d.batches.every((b) => b.status === "completed");
@@ -340,7 +342,7 @@ function steps(d: OrderDetail) {
     "Samples received",
     "Analysis",
     "RoA approved",
-    "CoA published",
+    `${doc} published`,
     "Sent to client",
   ];
   const note = [
@@ -479,7 +481,7 @@ function Overview({
                 <div key={b.id} className="row between">
                   <b className="t-data-b">{b.batchNo}</b>
                   <span className="row g8">
-                    <Tag label={b.standard === "GBT" ? "GB/T" : b.standard} />
+                    <Tag label={standardLabel(b.standard)} />
                     <span className="t-sm c-sec">{b.samples} samples</span>
                   </span>
                 </div>

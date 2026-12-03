@@ -78,7 +78,7 @@ test.describe.serial("configuration slice B", () => {
   test("report templates: a draft, its fields and the live preview, then delete it", async ({ page }, info) => {
     await signIn(page, "wahyu@sgsi.co.id");
     await page.goto("/config/templates");
-    await expect(page.getByText("House CoA template")).toBeVisible();
+    await expect(page.getByText("House template")).toBeVisible();
     await expect(page.getByText("Active", { exact: true }).first()).toBeVisible();
     if (info.project.name === "phone") {
       await expect(page.locator("#new-version")).toBeVisible();

@@ -4,6 +4,8 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { clientDoc } from "../client-doc";
+import type { DocWords } from "@sgsi/shared";
 import { authenticate, requireAny } from "../auth";
 import { asUser, sql, type Tx } from "../db";
 import { TZ, fail, shownStatus, todayIso } from "../batch-lib";
@@ -98,13 +100,16 @@ export async function workRoutes(app: FastifyInstance) {
   r.addHook("preHandler", authenticate);
   const as = <T>(req: R, fn: (tx: Tx) => Promise<T>) => asUser(req.user as { userId: string; claims: Record<string, unknown> }, { requestId: req.id, screen: SCREEN }, fn);
   const myRoles = async (userId: string) => (await sql`select r.code from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = ${userId}`).map((x) => x.code as string);
-  const offered = (perms: string[], roles: string[]) =>
-    QUEUES.filter((q) => perms.includes(q.perm) && (!("roles" in q) || q.roles.some((x) => roles.includes(x))));
+  // the two report queues are named after the client document: "Reports to generate" now, "CoAs to generate" once SGSI may publish certificates
+  const named = (q: (typeof QUEUES)[number], w: DocWords) =>
+    q.id === "coa-generate" ? { ...q, label: `${w.Abbrs} to generate`, action: `Open ${w.abbr}` } : q.id === "coa-send" ? { ...q, label: `${w.Abbrs} to send` } : q;
+  const offered = (perms: string[], roles: string[], w: DocWords) =>
+    QUEUES.filter((q) => perms.includes(q.perm) && (!("roles" in q) || q.roles.some((x) => roles.includes(x)))).map((q) => named(q, w));
 
   /* ================= counts for every queue the person has, WIP and recent activity ================= */
   r.get("/work", { preHandler: requireAny("work.use") }, async (req) => {
-    const roles = await myRoles(req.user!.userId);
-    const mine = offered(req.user!.permissions, roles);
+    const [roles, w] = await Promise.all([myRoles(req.user!.userId), clientDoc()]);
+    const mine = offered(req.user!.permissions, roles, w);
     const today = todayIso();
     const out = await as(req, async (tx) => {
       const lists = await Promise.all(mine.map(async (q) => [q.id, await rowsOf(tx, q.id)] as const));
@@ -125,7 +130,7 @@ export async function workRoutes(app: FastifyInstance) {
           join job_orders j on j.id = b.job_order_id join companies c on c.id = j.company_id
           where b.status in ('prep_finished', 'analysis') group by b.id, b.batch_no, c.name
         union all
-        select 'coa', j.order_no, r.id, case when r.revision > 1 then 'CoA revision ' || r.revision else 'CoA draft' end, r.created_at, c.name, '/reports/coa/' || r.id
+        select 'coa', j.order_no, r.id, case when r.revision > 1 then ${w.Abbr}::text || ' revision ' || r.revision else ${w.Abbr}::text || ' draft' end, r.created_at, c.name, '/reports/coa/' || r.id
           from reports r join job_orders j on j.id = r.job_order_id join companies c on c.id = j.company_id
           where r.kind = 'coa' and r.status = 'draft' and r.drafted_by = ${req.user!.userId}
         order by started desc limit 6`;
@@ -134,7 +139,7 @@ export async function workRoutes(app: FastifyInstance) {
       return { lists, wip, recent };
     });
     const queues = out.lists.map(([id, rows]) => {
-      const def = QUEUES.find((q) => q.id === id)!;
+      const def = mine.find((q) => q.id === id)!;
       const sorted = [...rows].sort(byWaiting);
       return { id, label: def.label, count: rows.length, overdue: rows.filter((x) => x.deadline && x.deadline < today).length, oldestSince: sorted.map((x) => x.since).filter(Boolean).sort()[0] ?? null };
     });
@@ -147,8 +152,8 @@ export async function workRoutes(app: FastifyInstance) {
 
   /* ================= one queue ================= */
   r.get("/work/:queue", { preHandler: requireAny("work.use"), schema: { params: z.object({ queue: z.enum(IDS) }), querystring: z.object({ q: z.string().trim().max(60).optional(), overdue: z.enum(["1"]).optional() }) } }, async (req, reply) => {
-    const roles = await myRoles(req.user!.userId);
-    const def = offered(req.user!.permissions, roles).find((x) => x.id === req.params.queue);
+    const [roles, w] = await Promise.all([myRoles(req.user!.userId), clientDoc()]);
+    const def = offered(req.user!.permissions, roles, w).find((x) => x.id === req.params.queue);
     if (!def) return fail(reply, 403, "forbidden", "This queue is not part of your work.");
     const today = todayIso(), needle = req.query.q?.toLowerCase();
     const rows = (await as(req, (tx) => rowsOf(tx, def.id))).sort(byWaiting);

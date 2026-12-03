@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, apiBlob, ApiError } from "../../app/api";
-import { useSession } from "../../app/session";
+import { useSession, useDoc } from "../../app/session";
 import { Button, Card, Dialog, DropZone, fileSize, fmtDate, toast } from "../../components";
 
 type Kind = "signature" | "stamp";
@@ -31,6 +31,7 @@ export const checkered: React.CSSProperties = {
 };
 
 function UploadDialog({ kind, replacing, phone, onClose, onDone }: { kind: Kind; replacing: boolean; phone: boolean; onClose: () => void; onDone: () => void }) {
+  const w = useDoc();
   const u = URLS[kind];
   const [file, setFile] = useState<File | null>(null), [preview, setPreview] = useState<string | null>(null), [dims, setDims] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -57,7 +58,7 @@ function UploadDialog({ kind, replacing, phone, onClose, onDone }: { kind: Kind;
     <Dialog title={`${replacing ? "Replace" : "Add"} ${u.title}`} size="md" phone={phone} onClose={onClose}
       footer={<><Button onClick={onClose}>Cancel</Button><Button type="primary" id="sg-save" disabled={busy || !file} onClick={save}>Save {u.noun}</Button></>}>
       <div className="col g12">
-        <span className="t-sm c-sec">{kind === "signature" ? "Use a PNG with a transparent background, at most 1 MB. " : "Use a PNG of the stamp with a transparent background, at most 1 MB. "}{replacing ? "It replaces the old one on new certificates only." : "It is placed on the certificates you sign."}</span>
+        <span className="t-sm c-sec">{kind === "signature" ? "Use a PNG with a transparent background, at most 1 MB. " : "Use a PNG of the stamp with a transparent background, at most 1 MB. "}{replacing ? `It replaces the old one on new ${w.noun}s only.` : "It is placed on the certificates you sign."}</span>
         <DropZone id="sg-file" accept="image/png,.png" text="Drop the PNG here, or click to browse" hint="PNG with a transparent background, up to 1 MB" onFile={choose} />
         {file && preview && (
           <div className="row g12" style={{ background: "var(--surface-muted, var(--primary-50))", borderRadius: 12, padding: 12 }}>
@@ -66,14 +67,14 @@ function UploadDialog({ kind, replacing, phone, onClose, onDone }: { kind: Kind;
           </div>
         )}
         {err && <span className="help err" id="sg-err">{err}</span>}
-        <span className="t-cap c-mut">Older certificates keep the {u.noun} they were signed with.</span>
+        <span className="t-cap c-mut">Older {w.noun}s keep the {u.noun} they were signed with.</span>
       </div>
     </Dialog>
   );
 }
 
 export function SigningCard({ kind, phone }: { kind: Kind; phone: boolean }) {
-  const u = URLS[kind], qc = useQueryClient();
+  const u = URLS[kind], qc = useQueryClient(), w = useDoc();
   const q = useQuery({ queryKey: ["signing", kind], queryFn: () => api<Info>(u.info) });
   const [open, setOpen] = useState(false), [v, setV] = useState(0);
   const has = !!q.data?.has, img = useSigningImage(kind, has, v);
@@ -87,7 +88,7 @@ export function SigningCard({ kind, phone }: { kind: Kind; phone: boolean }) {
         </div>
         {has && q.data?.setAt && <span className="t-sm c-sec">Set on {fmtDate(q.data.setAt)}</span>}
         <span className="row g8"><Button icon="upload-simple" id={`sg-${kind}-open`} onClick={() => setOpen(true)}>{has ? `Replace ${u.noun}` : `Add ${u.noun}`}</Button></span>
-        <span className="t-sm c-mut">{kind === "signature" ? "Only you can change your signature. It is placed on the certificates you sign." : "Printed only beside an authorised signature."}</span>
+        <span className="t-sm c-mut">{kind === "signature" ? `Only you can change your signature. It is placed on the ${w.noun}s you sign.` : "Printed only beside an authorised signature."}</span>
       </div>
       {open && <UploadDialog kind={kind} replacing={has} phone={phone} onClose={() => setOpen(false)} onDone={() => { setOpen(false); setV((n) => n + 1); qc.invalidateQueries({ queryKey: ["signing", kind] }); qc.invalidateQueries({ queryKey: ["coa"] }); }} />}
     </Card>

@@ -1,6 +1,6 @@
 # Pertanyaan untuk Tim SGSI
 
-Disusun 27 November 2026, untuk aplikasi SGSI LIMS versi 1.
+Disusun 27 November 2026, untuk aplikasi SGSI LIMS versi 1. Diperbarui 3 Desember 2026 dengan jawaban tim SGSI: pertanyaan yang sudah dijawab ditandai **(sudah dijawab)**, dan pertanyaan lanjutan ditandai **(Wajib)** atau **(Segera)**.
 
 Bapak/Ibu yang terhormat,
 
@@ -27,17 +27,17 @@ Aplikasi sudah selesai dibangun sampai tahap akhir. Supaya bisa dipakai di lab (
 
 ## Ringkasan
 
-| No. | Topik | Yang menjawab | Prioritas |
-| --- | --- | --- | --- |
-| A1 sampai A7 | Tempat aplikasi berjalan, alamat web, email, akun | Tim IT SGSI | Segera |
-| B1 sampai B5 | Daftar klien, drill hole, staf, volume sampel | Admin lab dan geologi | Wajib |
-| C1 sampai C8 | Metode, perhitungan, jenis uji | Manajer mutu atau kepala lab | Wajib |
-| D1 sampai D5 | Kode sampel, nomor batch, penerimaan, label | CSO, tim Preparation, Pak Hans | Wajib |
-| E1 sampai E8 | Isi dan tanda tangan CoA dan RoA | Manajer lab dan Lab admin | Wajib |
-| F1 | Pemberitahuan di aplikasi | Manajer lab | Wajib |
-| G1 dan G2 | Privasi dan data pribadi | Manajer lab dan IT | Wajib |
-| H1 dan H2 | Uji coba, pelatihan, tanggal go-live | Manajer lab | Wajib |
-| I1 sampai I3 | Hal yang boleh dijawab nanti | Berbagai pihak | Boleh nanti |
+| No. | Topik | Yang menjawab | Prioritas | Status (3 Desember 2026) |
+| --- | --- | --- | --- | --- |
+| A1 sampai A7 | Tempat aplikasi berjalan, alamat web, email, akun | Tim IT SGSI | Segera | Sudah dijawab, kecuali lanjutan A4 (satu email satu orang) |
+| B1 sampai B5 | Daftar klien, drill hole, staf, volume sampel | Admin lab dan geologi | Wajib | Sudah dijawab, kecuali lanjutan B3 (daftar staf) |
+| C1 sampai C8 | Metode, perhitungan, jenis uji | Manajer mutu atau kepala lab | Wajib | C1, C3, C4 sudah dijawab. Tersisa lanjutan C1 (Rapid), C2, C5, C6, C7. C8 digabung ke C1 |
+| D1 sampai D5 | Kode sampel, nomor batch, penerimaan, label | CSO, tim Preparation, Pak Hans | Wajib | Belum dijawab |
+| E0 sampai E8 | Dokumen untuk klien, isi dan tanda tangan laporan | Manajer lab dan Lab admin | E0 Segera, lainnya Wajib | Belum dijawab. E0 baru |
+| F1 | Pemberitahuan di aplikasi | Manajer lab | Wajib | Belum dijawab |
+| G1 dan G2 | Privasi dan data pribadi | Manajer lab dan IT | Wajib | Belum dijawab |
+| H1 dan H2 | Uji coba, pelatihan, tanggal go-live | Manajer lab | Wajib | Belum dijawab |
+| I1 sampai I3 | Hal yang boleh dijawab nanti | Berbagai pihak | Boleh nanti | Belum dijawab |
 
 ---
 
@@ -45,161 +45,122 @@ Aplikasi sudah selesai dibangun sampai tahap akhir. Supaya bisa dipakai di lab (
 
 Bagian ini paling mendesak. Server, alamat web, dan pengiriman email tidak bisa disiapkan sebelum pertanyaan A1 sampai A3 dijawab.
 
-### A1. Aplikasi dijalankan di mana? (Segera)
+### A1. Aplikasi dijalankan di mana? (sudah dijawab)
 
-**Pertanyaan:** Aplikasi bisa berjalan di cloud (server milik penyedia layanan, di luar kantor) atau di server milik SGSI sendiri. Mana yang SGSI inginkan? Apakah ada aturan bahwa data harus disimpan di Indonesia?
+**Jawaban (3 Desember 2026):** Awalnya di VPS Hostinger. Nantinya mungkin pindah ke layanan Google yang lebih hemat biaya (Google Cloud, Firebase Hosting, dan sejenisnya), karena SGSI sudah berlangganan beberapa layanan Google.
 
-**Kenapa kami tanya:** Ini menentukan di mana data disimpan dan siapa yang merawat server. Aturan perlindungan data pribadi (UU PDP) juga bisa memengaruhi pilihannya.
+**Yang kami lakukan:** Aplikasi dipasang di VPS Hostinger. Kedua pilihan database (cloud dan server sendiri) sudah kami siapkan dan uji (2 Desember 2026), jadi database bisa berjalan di VPS yang sama tanpa mengubah aplikasi. Untuk pindah ke Google nanti: halaman web bisa dipindah ke Firebase Hosting, dan program server ke Google Cloud. Google Sites tidak bisa menjalankan aplikasi ini, karena hanya untuk halaman web biasa.
 
-**Jawaban berupa:** "Cloud", "server sendiri", atau "belum tahu, ini aturan yang kami punya: ...".
+### A2. Alamat web dan akses domain (sudah dijawab)
 
-**Kalau belum dijawab:** Kami siapkan di cloud (database di Singapura, server aplikasi di VPS dekat lab). Untuk uji coba (staging) ini sudah cukup, tapi go-live menunggu jawaban Bapak/Ibu.
+**Jawaban (3 Desember 2026):** Developer sudah diberi akses ke Niagahoster, jadi bisa mengatur sendiri nanti. VPS Hostinger disetujui (lihat A1).
 
-**Catatan (2 Desember 2026):** Kedua pilihan sudah kami siapkan dan uji. Database juga bisa dijalankan di server sendiri, termasuk di VPS yang sama dengan aplikasi, tanpa mengubah aplikasi. Dengan pilihan ini, data tetap berada di server yang SGSI pilih. Konsekuensinya, pencadangan dan pembaruan server menjadi tanggung jawab kami atau tim IT SGSI.
+**Yang kami lakukan:** Alamat `lims.sgsi-lab.com` diarahkan ke VPS LIMS. Website sgsi-lab.com tidak terganggu.
 
-### A2. Alamat web dan akses domain (Segera)
+### A3. Email pengirim (sudah dijawab)
 
-SGSI sudah punya domain **sgsi-lab.com** di Niagahoster, dan aksesnya sudah kami terima (27 November 2026). Tersisa pertanyaan tentang paket hosting.
+**Jawaban (3 Desember 2026):** Developer sudah diberi akses ke Google Workspace, jadi bisa mengatur sendiri nanti.
 
-**Pertanyaan:**
-1. Boleh kami membuat alamat turunan untuk aplikasi, yaitu `lims.sgsi-lab.com`?
-2. Website sgsi-lab.com memakai paket Single Web Hosting (hosting bersama) di Niagahoster/Hostinger, jadi tidak bisa menjalankan LIMS. Apakah SGSI setuju menyewa satu VPS baru (kira-kira Rp150.000 sampai Rp235.000 per bulan, atas nama akun SGSI)?
+**Yang kami lakukan:** Membuat kata sandi aplikasi untuk `noreply@sgsi-lab.com` dan mengaktifkan DKIM untuk domain, supaya email undangan dan reset password tidak masuk spam.
 
-**Kenapa kami tanya:** Aplikasi LIMS butuh server yang bisa menjalankan program khusus (Docker). Hosting website biasa umumnya tidak bisa, sehingga LIMS biasanya ditempatkan di server terpisah dari website. Alamat turunan `lims.sgsi-lab.com` cukup diarahkan ke server LIMS tanpa mengganggu website.
+### A4. Cara login staf (dijawab sebagian, ada satu pertanyaan lanjutan)
 
-**Jawaban berupa:** "Boleh", nama atau kontak orang yang mengatur DNS, dan keterangan tempat website berjalan.
+**Jawaban (3 Desember 2026):** Login dengan email kantor, misalnya `gm@sgsi-lab.com` dan `mutu@sgsi-lab.com`.
 
-**Kalau belum dijawab:** Uji coba memakai alamat sementara. Go-live menunggu akses DNS.
+**Yang kami lakukan:** Login memakai email kantor dan password yang dibuat di aplikasi. Tidak perlu login lewat akun Google.
 
-### A3. Email pengirim (Segera)
+**Pertanyaan lanjutan (Wajib):** Email seperti `gm@` dan `mutu@` tampaknya email jabatan. Apakah setiap email itu **hanya dipakai satu orang**?
 
-Email SGSI memakai Google Workspace, dan akun `noreply@sgsi-lab.com` sudah dibuat (27 November 2026). Tersisa pengaturan teknisnya.
+**Kenapa kami tanya:** Setiap akun di aplikasi harus milik satu orang. Log kegiatan mencatat siapa yang mengubah data, dan tanda tangan di laporan tidak boleh dipinjamkan (lihat E1). Kalau satu email dipakai bersama, kami tidak bisa tahu siapa yang sebenarnya melakukannya.
 
-**Pertanyaan:**
-1. Siapa admin Google Workspace-nya, untuk membuat kata sandi aplikasi?
-2. Bisakah admin mengaktifkan pengiriman email lewat akun itu dari aplikasi (kata sandi khusus aplikasi), dan mengaktifkan pengaman email DKIM untuk domain di pengaturan admin Google? Pengaman ini membuat email dari aplikasi tidak masuk spam.
+**Jawaban berupa:** "Ya, satu email satu orang", atau daftar email yang dipakai bersama. Daftar lengkapnya bisa digabung dengan B3.
 
-**Kenapa kami tanya:** Aplikasi mengirim email undangan akun baru dan email reset password. Kalau tidak diatur, email itu bisa masuk spam dan staf tidak bisa membuat password pertama mereka.
+**Kalau belum dijawab:** Satu email dianggap satu orang.
 
-**Jawaban berupa:** Konfirmasi jenis email, nama atau kontak admin Google Workspace, dan akun `noreply` yang sudah dibuat.
+### A5. Internet dan perangkat di lab (sudah dijawab)
 
-**Kalau belum dijawab:** Kami memakai layanan pengirim email lewat domain SGSI. Sampai itu siap, link undangan ditampilkan kepada Superadmin untuk diteruskan sendiri.
+**Jawaban (3 Desember 2026):** Koneksi cenderung stabil. Staf memakai berbagai HP, baik Android maupun iOS, jadi aplikasi berbasis web yang bisa dibuka di berbagai perangkat.
 
-### A4. Cara login staf (Wajib)
+**Yang kami lakukan:** Aplikasi sudah berbasis web dan menyesuaikan diri dengan ukuran layar komputer, tablet, dan HP. Uji coba dilakukan di Chrome (Android) dan Safari (iPhone), termasuk koneksi yang terputus saat menyimpan.
 
-**Pertanyaan:** Apakah staf cukup login dengan email dan password yang dibuat di aplikasi? Atau SGSI mewajibkan login dengan akun perusahaan (Microsoft atau Google)?
+### A6. Akun atas nama siapa? (sudah dijawab)
 
-**Kenapa kami tanya:** Versi 1 memakai email dan password. Kalau SGSI mewajibkan akun perusahaan, itu menjadi pekerjaan tambahan.
+**Jawaban (3 Desember 2026):** SGSI.
 
-**Jawaban berupa:** "Email dan password cukup", atau "wajib akun perusahaan".
+**Yang kami lakukan:** Semua akun layanan (server, database, domain, email, GitHub, cadangan) dibuat atas nama SGSI memakai email kantor, dengan developer sebagai administrator kedua.
 
-**Kalau belum dijawab:** Email dan password. Akun dikunci setelah 5 kali salah dalam 15 menit, dan link undangan berlaku 7 hari.
+### A7. Tempat menyimpan cadangan data (sudah dijawab)
 
-### A5. Internet dan perangkat di lab (Wajib)
+**Jawaban (3 Desember 2026):** Boleh di Google Drive kantor.
 
-**Pertanyaan:**
-1. Kira-kira berapa kecepatan internet di lab? Apakah stabil, atau sering putus?
-2. Staf akan memakai HP atau tablet apa untuk aplikasi ini (merek dan jenisnya)?
-
-**Kenapa kami tanya:** Aplikasi dipakai di tiga ukuran layar (komputer, tablet, HP). Kami perlu tahu kondisi sebenarnya untuk mengujinya dengan tepat, dan untuk memastikan data tidak hilang kalau sinyal putus sebentar.
-
-**Jawaban berupa:** Perkiraan kecepatan dalam Mbps, dan daftar perangkat.
-
-**Kalau belum dijawab:** Kami menguji dengan kondisi internet biasa dan koneksi yang diputus di tengah penyimpanan.
-
-### A6. Akun atas nama siapa? (Wajib)
-
-**Pertanyaan:** Akun layanan yang dipakai aplikasi (database, server, domain, email, GitHub) sebaiknya atas nama perusahaan atau pemilik proyek, dengan satu administrator kedua. Siapa orangnya?
-
-**Kenapa kami tanya:** Kalau akun atas nama satu orang pribadi, akun itu sulit dipulihkan saat orang tersebut pindah atau lupa kata sandi.
-
-**Jawaban berupa:** Nama dan email pemilik akun, dan nama administrator kedua.
-
-**Kalau belum dijawab:** Akun dipegang pemilik proyek, dan kami mencatat siapa yang belum ada penggantinya.
-
-### A7. Tempat menyimpan cadangan data (Wajib)
-
-**Pertanyaan:** Aplikasi akan membuat salinan cadangan setiap malam. Cadangan itu sebaiknya disimpan di tempat yang berbeda dari server aplikasi. Apakah SGSI punya tempat penyimpanan sendiri (NAS, drive kantor, atau cloud)? Atau SGSI lebih suka memakai penyimpanan cloud yang kami sediakan?
-
-**Kenapa kami tanya:** Cadangan yang disimpan di server yang sama akan ikut hilang kalau server rusak.
-
-**Jawaban berupa:** "Pakai milik SGSI: ...", atau "silakan pakai penyimpanan cloud".
-
-**Kalau belum dijawab:** Penyimpanan cloud terpisah, disimpan 30 hari, dan satu salinan tiap awal bulan disimpan setahun.
+**Yang kami lakukan:** Cadangan setiap malam (database dan file laporan) dikirim ke folder Google Drive kantor SGSI. Cadangan disimpan 30 hari, dan satu salinan tiap awal bulan disimpan setahun.
 
 ---
 
 ## B. Data master dan staf (Admin lab dan geologi)
 
-### B1. Daftar klien dan kontak (Wajib)
+### B1. Daftar klien dan kontak (sudah dijawab)
 
-**Pertanyaan:** Mohon kirim daftar klien dalam Excel. Untuk setiap klien: nama perusahaan, alamat, alamat penagihan, dan nama kontak (jabatan, telepon, email).
+**Jawaban (3 Desember 2026):** Masih kosong. Belum ada data klien maupun kontak sama sekali.
 
-**Kenapa kami tanya:** Daftar ini dimuat sekali ke aplikasi, supaya CSO tidak mengetik ulang saat membuat job order.
+**Yang kami lakukan:** Aplikasi mulai tanpa klien. CSO menambahkan klien dan kontaknya di aplikasi saat job order pertama masuk.
 
-**Jawaban berupa:** File Excel apa adanya.
+### B2. Daftar drill hole, seam, dan litologi (sudah dijawab)
 
-**Kalau belum dijawab:** Aplikasi memakai data contoh. Data asli dimuat kemudian.
+**Jawaban (3 Desember 2026):** Belum ada data sama sekali.
 
-### B2. Daftar drill hole, seam, dan litologi (Wajib)
+**Yang kami lakukan:** Aplikasi mulai dengan daftar kosong. Nama drill hole, seam, dan litologi ditambahkan di aplikasi saat dibutuhkan.
 
-**Pertanyaan:** Mohon kirim daftar drill hole (beserta perusahaannya), daftar seam, dan daftar litologi dalam Excel.
+### B3. Daftar staf dan perannya (dijawab sebagian, ada satu pertanyaan lanjutan)
 
-**Kenapa kami tanya:** CSO dan analis memilih nama-nama ini dari daftar, supaya penulisannya seragam dan tidak ada salah ketik.
+**Jawaban (3 Desember 2026):** Sebagian besar mengikuti peran yang sudah ditetapkan sekarang. Satu orang boleh memegang beberapa peran.
 
-**Jawaban berupa:** File Excel apa adanya.
+**Yang kami lakukan:** Tujuh peran tetap seperti sekarang, dan satu orang bisa memegang beberapa peran.
 
-**Kalau belum dijawab:** Data contoh dari prototipe.
+**Pertanyaan lanjutan (Wajib):** Mohon kirim daftar staf yang akan memakai aplikasi: nama, email kantor (lihat A4), dan perannya. Perannya: CSO, Lab admin, Preparation, Analis, Supervisor, Manager, dan Superadmin.
 
-### B3. Daftar staf dan perannya (Wajib)
+**Kenapa kami tanya:** Akun staf dibuat dari daftar ini sebelum uji coba dan go-live.
 
-**Pertanyaan:**
-1. Mohon kirim daftar staf yang akan memakai aplikasi: nama, email, dan tugasnya.
-2. Aplikasi punya tujuh peran: CSO, Lab admin, Preparation, Analis, Supervisor, Manager, dan Superadmin. Untuk tiap orang, peran mana yang cocok?
-3. Bolehkah satu orang memegang lebih dari satu peran? Misalnya satu orang yang menjadi Preparation sekaligus analis.
+**Jawaban berupa:** Tabel nama, email, dan peran.
 
-**Kenapa kami tanya:** Peran menentukan apa yang boleh dilihat dan dilakukan seseorang, misalnya hanya Manager yang menandatangani CoA.
+**Kalau belum dijawab:** Akun contoh di tahap uji coba. Go-live menunggu daftar ini.
 
-**Jawaban berupa:** Daftar nama, email, dan peran. Jawaban "ya" atau "tidak" untuk peran ganda.
+### B4. Jumlah sampel (sudah dijawab)
 
-**Kalau belum dijawab:** Akun contoh di tahap uji coba. Peran ganda tetap diperbolehkan.
+**Jawaban (3 Desember 2026):** Kapasitas maksimal lab 40 sampel per hari. Itu bukan rata-rata sampel yang benar-benar masuk.
 
-### B4. Jumlah sampel (Wajib)
+**Yang kami lakukan:** Uji kecepatan memakai 400 sampel per batch dan 20.000 sampel per tahun. Dengan 40 sampel per hari, lab paling banyak menerima sekitar 12.000 sampel per tahun pada 300 hari kerja. Jadi 20.000 sudah memberi cadangan yang cukup.
 
-**Pertanyaan:** Kira-kira berapa sampel yang diterima lab dalam satu bulan biasa? Dan berapa sampel terbanyak yang pernah ada dalam satu batch?
+### B5. Data lama dari Excel (sudah dijawab)
 
-**Kenapa kami tanya:** Kami menguji kecepatan aplikasi dengan jumlah data sebesar pekerjaan sebenarnya.
+**Jawaban (3 Desember 2026):** Ya, mulai dari data baru.
 
-**Jawaban berupa:** Dua angka perkiraan.
-
-**Kalau belum dijawab:** Kami memakai 400 sampel per batch dan sekitar 20.000 sampel per tahun. Angka tahunan itu perkiraan kami, bukan dari SGSI.
-
-### B5. Data lama dari Excel (Wajib)
-
-**Pertanyaan:** Apakah setuju bahwa job order lama dari Excel **tidak** dimasukkan ke aplikasi, dan job order baru mulai dicatat di aplikasi sejak hari go-live?
-
-**Kenapa kami tanya:** Memasukkan data lama menambah pekerjaan besar, dan fitur impornya belum dibuat.
-
-**Jawaban berupa:** "Setuju", atau "data lama perlu dimasukkan, yaitu: ...".
-
-**Kalau belum dijawab:** Aplikasi mulai dengan data kosong, hanya daftar klien, metode, dan staf.
+**Yang kami lakukan:** Job order lama tidak dimasukkan. Job order baru dicatat di aplikasi sejak go-live.
 
 ---
 
 ## C. Metode dan perhitungan (Manajer mutu atau kepala lab)
 
-### C1. Daftar metode per parameter (Wajib)
+### C1. Daftar metode per parameter (dijawab, ada pertanyaan lanjutan tentang "Rapid")
 
-**Pertanyaan:** Untuk setiap parameter yang diuji, mohon kirim:
-- standar yang dipakai (ASTM, ISO, atau GB/T) dan tahun edisinya,
-- repeatability (r) dan reproducibility (R),
-- batas deteksi (detection limit).
+**Jawaban (3 Desember 2026):** Pakai metode yang sudah ada di aplikasi. Ada satu standar tambahan, yaitu **"Rapid"**. Tolong diteliti dan ditambahkan ke aplikasi.
 
-**Kenapa kami tanya:** Informasi ini tercetak di laporan dan dipakai aplikasi untuk memeriksa apakah dua hasil uji masih selisih dalam batas wajar.
+**Yang kami lakukan:** Metode ASTM, ISO, dan GB/T yang sudah ada, beserta edisi, r, R, dan batas deteksinya, dipakai sebagai daftar resmi. Lab admin tetap bisa mengubahnya di Configuration. "Rapid" ditambahkan sebagai pilihan standar keempat di job order.
 
-**Jawaban berupa:** Tabel atau Excel, atau daftar metode resmi lab (misalnya dari dokumen mutu).
+**Hasil penelitian kami:** "Rapid" bukan badan standar seperti ASTM, ISO, atau GB/T. Di lab batu bara, "rapid analysis" adalah analisis cepat: sedikit parameter, hasil dalam hitungan jam, dan sering memakai alat instrumen. Contohnya analisis proksimat dengan alat TGA (ASTM D7582). Hasilnya biasanya bersifat sementara, lalu disusul analisis lengkap dengan standar resmi. Lembar kerja pengiriman kapal yang kami punya juga berisi "Rapid Analysis Report": TM, IM, Ash, dan TS per lot, dengan target satu jam.
 
-**Kalau belum dijawab:** Aplikasi memakai nilai bawaan dan mencetaknya apa adanya. Nilai itu bisa belum sama dengan yang dipakai lab.
+**Pertanyaan lanjutan (Wajib):** Supaya "Rapid" di aplikasi sama dengan yang lab kerjakan, mohon jawab:
+1. Parameter apa saja yang diuji pada Rapid? Misalnya TM, IM, Ash, VM, TS, CV.
+2. Metode atau alat apa yang dipakai untuk tiap parameter? Misalnya "TGA ASTM D7582" atau "sama dengan ASTM, waktunya dipersingkat".
+3. Berapa target waktunya, dalam jam atau hari?
+4. Apakah laporan Rapid ditandai **"sementara"** (preliminary)? Apakah sampelnya kemudian dianalisis lagi dengan ASTM atau ISO?
+5. Net CV pada Rapid dihitung dengan rumus standar mana: ASTM, ISO, atau GB/T?
+
+**Kenapa kami tanya:** Setiap standar di aplikasi punya daftar metode sendiri, dan metode itu tercetak di laporan. Net CV juga dihitung mengikuti standar job order (lihat C3).
+
+**Jawaban berupa:** Jawaban per nomor, atau contoh laporan Rapid yang pernah dibuat lab.
+
+**Kalau belum dijawab:** Rapid memakai parameter dan metode ASTM dengan label "Rapid" dan target waktu 1 hari. Net CV mengikuti rumus ASTM. Laporannya tidak ditandai sementara.
 
 ### C2. Parameter "Form of Sulphur" dan "Metal in Ash" (Wajib)
 
@@ -211,29 +172,21 @@ Email SGSI memakai Google Workspace, dan akun `noreply@sgsi-lab.com` sudah dibua
 
 **Kalau belum dijawab:** Dua tab ini dikosongkan di aplikasi sampai daftarnya ada.
 
-### C3. Net Calorific Value (Net CV): memakai standar apa? (Wajib)
+### C3. Net Calorific Value (Net CV): memakai standar apa? (sudah dijawab)
 
-**Pertanyaan:** Net CV dilaporkan mengikuti standar mana: ISO 1928, ASTM D5865, atau GB/T 213?
+**Jawaban (3 Desember 2026):** Standar mengikuti pilihan di job order. Kalau job order memilih ISO, Net CV juga dihitung dengan rumus ISO, dan begitu juga untuk standar lain.
 
-**Kenapa kami tanya:** Rumus perhitungannya sedikit berbeda untuk tiap standar.
+**Yang kami lakukan:** Aplikasi memang sudah bekerja seperti itu. Pertanyaan ini hanya untuk memastikan lab tidak memakai satu rumus tetap untuk semua job order. Rumusnya: ISO 1928, ASTM D5865, dan GB/T 213, sesuai standar batch dari job order. Hidrogen diperkirakan dengan cara Seyler. Net CV dicetak hanya kalau dipilih di job order. Untuk Rapid, lihat C1.
 
-**Jawaban berupa:** Nama standarnya.
+### C4. Pembulatan Fixed Carbon pada basis AR (sudah diputuskan, tidak perlu dijawab)
 
-**Kalau belum dijawab:** Rumus mengikuti standar yang dipilih di job order. Hidrogen diperkirakan dengan cara Seyler, sesuai jawaban sebelumnya. Net CV dicetak hanya kalau dipilih di job order.
+**Keputusan (3 Desember 2026):** Fixed Carbon (FC) pada tiap basis dihitung dengan **mengonversi nilai ADB**, seperti parameter lain, lalu dibulatkan. Cara ini sama dengan contoh RoA lab (`pdf-roa-contoh.pdf`).
 
-### C4. Pembulatan Fixed Carbon pada basis AR (Wajib)
+**Dasarnya:** Pada empat sampel di contoh RoA itu, FC basis AR tercetak 32,99, 32,25, 31,13, dan 31,67. Konversi dari nilai ADB menghasilkan angka yang persis sama. Cara lain, yaitu 100 dikurangi TM, Ash, dan VM yang sudah dibulatkan, menghasilkan 33,00, 32,24, 31,14, dan 31,67. Itu selisih 0,01 pada tiga dari empat sampel. Pada basis DB dan DAF, kedua cara menghasilkan angka yang sama.
 
-**Pertanyaan:** Fixed Carbon (FC) dihitung dari selisih: 100 dikurangi IM, Ash, dan VM. Pada basis AR, mana cara yang dipakai lab?
-- (a) hitung dulu dengan angka penuh, baru dibulatkan, atau
-- (b) bulatkan dulu tiap angka, lalu hitung selisihnya.
+**Yang perlu dicek lab:** Tidak ada pertanyaan. Saat CoA pertama dicetak, mohon cocokkan FC basis AR dengan dokumen lab sendiri. Kalau ada selisih, kami ubah.
 
-Contoh: aplikasi menghasilkan **32,99**, sedangkan dokumen kertas lab menampilkan **33,00**.
-
-**Kenapa kami tanya:** Selisih 0,01 seperti ini bisa terlihat oleh klien. Kami ingin angkanya sama persis dengan dokumen lab.
-
-**Jawaban berupa:** "(a)" atau "(b)", atau cara lain yang dipakai.
-
-**Kalau belum dijawab:** Aplikasi menghitung selisih pada tiap basis dengan angka penuh.
+**Catatan:** Contoh RoA itu berasal dari laboratorium lain (PT Jasa Mutu Mineral Indonesia), bukan dari lab SGSI. Lembar kerja pengiriman kapal yang kami punya memakai cara selisih. Kedua sumber tidak sama, jadi pengecekan pada CoA pertama tetap perlu.
 
 ### C5. Uji batu bara kokas (Wajib)
 
@@ -267,13 +220,9 @@ Contoh: aplikasi menghasilkan **32,99**, sedangkan dokumen kertas lab menampilka
 
 **Kalau belum dijawab:** Basic 5 hari dan Full 10 hari.
 
-### C8. Analisis cepat (Boleh nanti)
+### C8. Analisis cepat (digabung ke C1)
 
-**Pertanyaan:** Untuk analisis cepat (rapid analysis) di luar pengiriman kapal: parameter apa saja yang diuji, dan berapa target waktunya?
-
-**Jawaban berupa:** Daftar parameter dan target jam atau hari.
-
-**Kalau belum dijawab:** Tidak ada fitur khusus analisis cepat di versi 1.
+Pertanyaan ini sekarang menjadi bagian dari pertanyaan lanjutan C1 tentang standar "Rapid".
 
 ---
 
@@ -346,6 +295,21 @@ Kode sampel dibuat otomatis oleh aplikasi dengan bentuk **`SG.YYMMDD.CCC.BB.NNN`
 ---
 
 ## E. CoA dan RoA (Manajer lab dan Lab admin)
+
+### E0. SGSI belum boleh menerbitkan CoA: dokumen apa yang diterima klien? (Segera)
+
+**Yang kami ketahui (3 Desember 2026):** SGSI saat ini belum boleh menerbitkan CoA (Certificate of Analysis), karena ada syarat untuk penerbit CoA yang belum dipenuhi SGSI.
+
+**Pertanyaan:**
+1. Selama belum boleh menerbitkan CoA, dokumen hasil apa yang diberikan lab kepada klien? Misalnya "Report of Analysis" atau "Laporan Hasil Uji" yang ditandatangani Manager.
+2. Judul dan kalimat apa yang boleh tercetak di dokumen itu? Apakah ada kata yang tidak boleh dipakai, misalnya "Certificate" atau "certify"?
+3. Syarat apa yang belum dipenuhi, dan kira-kira kapan SGSI bisa memenuhinya?
+
+**Kenapa kami tanya:** Aplikasi sudah bisa membuat, menandatangani, dan mengirim CoA. Kalau klien tetap menerima dokumen hasil dengan nama lain, proses itu bisa tetap dipakai dengan judul dan kalimat yang diganti. Saat syarat CoA sudah dipenuhi, aplikasi tinggal dikembalikan ke CoA tanpa membuat ulang.
+
+**Jawaban berupa:** Nama dokumen dan contoh judul atau kalimatnya, atau "klien tidak menerima dokumen dari aplikasi".
+
+**Kalau belum dijawab:** Aplikasi menerbitkan **"Report of Analysis"** untuk klien, tanpa kata "Certificate" atau "certify". Tanda tangan, nomor, dan pengirimannya tetap seperti CoA. Pertanyaan E1 sampai E7 di bawah berlaku untuk dokumen ini.
 
 ### E1. Siapa yang boleh menandatangani CoA? (Wajib)
 
@@ -531,12 +495,23 @@ Pertanyaan berikut tidak menghalangi go-live. Kami mencatatnya supaya tidak terl
 | Jumlah desimal | 2 desimal, seperti RoA lab | 16 November 2026 |
 | Hidrogen untuk Net CV | Diperkirakan (Seyler), bukan diukur | 16 November 2026 |
 | Penandatangan CoA | Laboratory Manager | 16 November 2026 |
-| Penerbit CoA | Lab SGSI sendiri | 16 November 2026 |
+| Penerbit CoA | Lab SGSI sendiri. **Diubah 3 Desember 2026:** SGSI belum boleh menerbitkan CoA (lihat E0) | 16 November 2026 |
 | Tanda tangan CoA | Digital | 20 November 2026 |
 | Isi satu kontak per job order | Satu kontak yang menjadi pihak yang dituju di RoA | 27 Oktober 2026 |
-| Domain | SGSI sudah punya domain `sgsi-lab.com`, dikelola di Niagahoster. Akses sudah diberikan | 27 November 2026 |
-| Email pengirim | Akun Google Workspace `noreply@sgsi-lab.com` sudah dibuat. Kata sandi aplikasi dan DKIM masih perlu dicek | 27 November 2026 |
+| Domain | SGSI sudah punya domain `sgsi-lab.com`, dikelola di Niagahoster. Developer sudah punya akses dan mengaturnya sendiri | 27 November dan 3 Desember 2026 |
+| Email pengirim | Akun Google Workspace `noreply@sgsi-lab.com`. Developer punya akses admin dan mengatur kata sandi aplikasi serta DKIM sendiri | 27 November dan 3 Desember 2026 |
 | Kontainer per sampel | Satu sampel datang dalam satu kontainer, tidak ada kolom jumlah kontainer | 29 Oktober 2026 |
+| Fixed Carbon pada tiap basis (C4) | Dikonversi dari nilai ADB, sama dengan contoh RoA lab. Dicek ulang pada CoA pertama | 3 Desember 2026 |
+| Tempat aplikasi (A1) | VPS Hostinger. Nanti mungkin pindah ke layanan Google | 3 Desember 2026 |
+| Internet dan perangkat (A5) | Koneksi stabil. HP Android dan iOS, lewat aplikasi web | 3 Desember 2026 |
+| Pemilik akun layanan (A6) | SGSI | 3 Desember 2026 |
+| Tempat cadangan data (A7) | Google Drive kantor | 3 Desember 2026 |
+| Data klien, drill hole, seam, litologi (B1, B2) | Belum ada. Diisi di aplikasi saat dibutuhkan | 3 Desember 2026 |
+| Peran staf (B3) | Tujuh peran yang ada. Satu orang boleh memegang beberapa peran | 3 Desember 2026 |
+| Kapasitas lab (B4) | Maksimal 40 sampel per hari. Bukan rata-rata sampel yang masuk | 3 Desember 2026 |
+| Data lama (B5) | Tidak dimasukkan. Mulai dari data baru | 3 Desember 2026 |
+| Metode (C1) | Pakai metode yang ada di aplikasi, ditambah standar "Rapid" (lihat lanjutan C1) | 3 Desember 2026 |
+| Net CV (C3) | Rumus mengikuti standar job order. Aplikasi sudah begitu | 3 Desember 2026 |
 | Format kode sampel dan kode sampel pendek | Dari penjelasan Pak Hans (detail lain masih perlu konfirmasi, lihat D1) | 10 November 2026 |
 
 ## Lampiran 2. Catatan untuk tim pengembang (asal tiap pertanyaan)
@@ -561,6 +536,8 @@ Pertanyaan berikut tidak menghalangi go-live. Kami mencatatnya supaya tidak terl
 | D3 | `V1_Build_Plan.md` butir 4 |
 | D4 | Spec R-01, D-41; `Open_Points_Check_Nov25.md` bagian 3 |
 | D5 | `V1_Build_Plan.md` butir 7 |
+| E0 | Jawaban tim SGSI 3 Desember 2026; rencana `CoA_Off_and_Rapid_Plan.md` |
+| Lanjutan C1 (Rapid) | Jawaban C1, 3 Desember 2026; spec W-12 dan F-SHP (Rapid Analysis Report di lembar kerja pengiriman); `CoA_Off_and_Rapid_Plan.md` |
 | E1, E2 | `Reports_Build_Design.md` bagian 14 dan open point 15; G6; spec R-21 |
 | E3 | G4 |
 | E4, E5 | G5; spec R-10 |

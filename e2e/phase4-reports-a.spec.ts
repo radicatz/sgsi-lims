@@ -64,22 +64,22 @@ test.describe.serial("reports, slice A", () => {
   test("RA2: only the named signatory signs, the wrong password is refused, then the certificate is published", async ({ page }) => {
     await signIn(page, "bambang@sgsi.co.id");
     await page.goto(coaUrl);
-    await expect(page.getByText(/asks you to sign this certificate/)).toBeVisible();
+    await expect(page.getByText(/asks you to sign this (certificate|report)/)).toBeVisible();
     await page.locator("#coa-sign").click();
     await page.locator("#coa-password").fill("not-the-password");
     await page.locator("#coa-sign-ok").click();
     await expect(page.getByText("The password is not correct.")).toBeVisible();
     await page.locator("#coa-password").fill(PW);
     await page.locator("#coa-sign-ok").click();
-    await expect(page.getByText("Certificate signed and published").first()).toBeVisible({ timeout: 45_000 }); // signing renders the final PDF in Gotenberg; slow on the tablet run
+    await expect(page.getByText(/(Certificate|Report) signed and published/).first()).toBeVisible({ timeout: 45_000 }); // signing renders the final PDF in Gotenberg; slow on the tablet run
     await expect(page.getByText("Published", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(new RegExp(`CoA-${order}-1`)).first()).toBeVisible();
+    await expect(page.getByText(new RegExp(`(CoA|RPT)-${order}-1`)).first()).toBeVisible();
   });
 
   test("RA3: the job order card shows the published certificate, the CSO sees it too", async ({ page }) => {
     await signIn(page, "rina@sgsi.co.id");
     await page.goto(`/orders/${order}/coa`);
-    await expect(page.locator("#coa-no")).toContainText(`CoA-${order}-1`);
+    await expect(page.locator("#coa-no")).toContainText(new RegExp(`(CoA|RPT)-${order}-1`));
     await expect(page.getByText("Not sent to the client yet")).toBeVisible();
     await page.locator("#coa-open").click();
     await expect(page).toHaveURL(/\/reports\/coa\//);

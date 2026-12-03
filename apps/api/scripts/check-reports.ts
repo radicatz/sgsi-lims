@@ -145,15 +145,15 @@ ok("a wrong password is refused and counted", (await call(T.mgr, "POST", `/repor
 const [att] = await sql`select failed_attempts from profiles where id = ${mgrId}`;
 ok("the failed attempt is counted", att!.failed_attempts === 1, String(att!.failed_attempts));
 const sg = await call(T.mgr, "POST", `/reports/coa/${id}/sign`, { password: PW });
-ok("the signatory signs and publishes", sg.status === 200 && sg.body.number === `CoA-${NO}-1`, JSON.stringify(sg.body));
+ok("the signatory signs and publishes", sg.status === 200 && /^(CoA|RPT)-/.test(sg.body.number) && sg.body.number.endsWith(`-${NO}-1`), JSON.stringify(sg.body));
 const [rep] = await sql`select status::text as status, report_no, storage_path, sha256, verify_code, page_count, signed_by, payload from reports where id = ${id}`;
-ok("the certificate is issued with its number, signer and code", rep!.status === "issued" && rep!.report_no === `CoA-${NO}-1` && rep!.signed_by === mgrId && /^[0-9A-F]{4}-[0-9A-F]{4}$/.test(rep!.verify_code), JSON.stringify({ ...rep, payload: undefined }));
+ok("the certificate is issued with its number, signer and code", rep!.status === "issued" && /^(CoA|RPT)-/.test(rep!.report_no) && rep!.report_no.endsWith(`-${NO}-1`) && rep!.signed_by === mgrId && /^[0-9A-F]{4}-[0-9A-F]{4}$/.test(rep!.verify_code), JSON.stringify({ ...rep, payload: undefined }));
 const file = await admin.storage.from("reports").download(rep!.storage_path as string);
 const bytes = file.data ? Buffer.from(await file.data.arrayBuffer()) : Buffer.alloc(0);
 ok("the PDF is stored and its SHA-256 matches", bytes.length > 20_000 && createHash("sha256").update(bytes).digest("hex") === rep!.sha256);
 ok("the payload is frozen with the signer and only the chosen bases", /Bambang Sutrisno/.test(rep!.payload.signatory.name) && JSON.stringify(rep!.payload.bases) === '["adb","ar"]' && rep!.payload.samples.length === 2);
 const fc = rep!.payload.samples[0].rows.find((r: { name: string }) => r.name === "Fixed Carbon");
-ok("the values print on the bases chosen, fixed carbon by difference", rep!.payload.samples[0].rows.find((r: { name: string }) => r.name === "Volatile Matter").cells.length === 2 && fc.cells.length === 2, JSON.stringify(fc));
+ok("the values print on the bases chosen, fixed carbon on those bases", rep!.payload.samples[0].rows.find((r: { name: string }) => r.name === "Volatile Matter").cells.length === 2 && fc.cells.length === 2, JSON.stringify(fc));
 const [jo] = await sql`select status::text as status from job_orders where order_no = ${NO}`;
 ok("the job order is Reported", jo!.status === "reported");
 const [n6] = await sql`select count(*)::int as n from notifications where user_id = ${csoId} and event = 'N6' and title like ${"%" + NO + "%"}`;
@@ -172,7 +172,7 @@ ok("an analyst cannot download a CoA (hidden by row-level security)", apdf === 4
 const pr = await call(T.cso, "POST", `/reports/coa/${id}/print`);
 ok("a print is counted", pr.status === 200 && pr.body.count === 1);
 const card2 = await call(T.cso, "GET", `/orders/${NO}/coa`);
-ok("the card says published, with the signer", card2.body.state === "published" && /Bambang Sutrisno/.test(card2.body.current.signatory.name) && card2.body.current.number === `CoA-${NO}-1`, JSON.stringify(card2.body));
+ok("the card says published, with the signer", card2.body.state === "published" && /Bambang Sutrisno/.test(card2.body.current.signatory.name) && /^(CoA|RPT)-/.test(card2.body.current.number) && card2.body.current.number.endsWith(`-${NO}-1`), JSON.stringify(card2.body));
 ok("Generate is refused once published", (await call(T.adm, "POST", `/orders/${NO}/coa`)).status === 409);
 ok("the PDF of an unknown certificate is a 404", (await call(T.adm, "GET", `/reports/coa/00000000-0000-4000-8000-000000000000/pdf`, undefined, true)).status === 404);
 

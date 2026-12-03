@@ -27,5 +27,5 @@ export interface Me {
   prefs: { sidebar?: "expanded" | "collapsed"; startPage?: string; notifications?: Record<string, boolean> };
   unread: number;
   passwordChangedAt?: string | null;
-  settings: { timezone: string; idleSignOutMinutes: number; warnBeforeSeconds: number };
+  settings: { timezone: string; idleSignOutMinutes: number; warnBeforeSeconds: number; clientDocument: { mode: "report" | "coa"; title: string; terms: string } };
 }

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { asUser, type Tx } from "../db";
 import { authenticate, requireAny } from "../auth";
 import { orderSliceBRoutes } from "./orders-b";
+import { STANDARDS } from "@sgsi/shared";
 
 const SCREEN = "Job orders";
 const uuid = z.string().uuid();
@@ -24,7 +25,7 @@ const Body = z.object({
   companyAddress: opt(300),
   contactId: uuid.nullable().optional(),
   clientReference: opt(80),
-  standards: z.array(z.enum(["ASTM", "ISO", "GBT"])).min(1, "Choose at least one standard.").max(3).refine((a) => new Set(a).size === a.length, "Each standard once."),
+  standards: z.array(z.enum(STANDARDS)).min(1, "Choose at least one standard.").max(STANDARDS.length).refine((a) => new Set(a).size === a.length, "Each standard once."),
   serviceId: uuid.nullable().optional(),
   parameterIds: z.array(uuid).max(100).refine((a) => new Set(a).size === a.length, "Each parameter once."),
   groupItemIds: z.array(uuid).max(200).default([]),
@@ -180,7 +181,7 @@ export async function orderRoutes(app: FastifyInstance) {
       : started ? "A batch is in preparation, so the job order can't change." : null;
     const cancel = status === "cancelled" ? "Already cancelled." : status === "closed" ? "A closed job order can't be cancelled."
       : n!.received > 0 ? "A sample has been received, so it can't be cancelled." : null;
-    const close = status === "delivered" ? null : status === "closed" ? "Already closed." : "A job order can be closed once its CoA is marked sent.";
+    const close = status === "delivered" ? null : status === "closed" ? "Already closed." : "A job order can be closed once its report is marked sent.";
     return {
       id: j.id, orderNo: j.order_no, status, createdAt: j.created_at, submittedAt: j.submitted_at, closedAt: j.closed_at, cancelledAt: j.cancelled_at, cancelReason: j.cancel_reason,
       company: { id: j.company_id, name: j.company_name, address: j.company_address ?? "" },
@@ -338,7 +339,7 @@ export async function orderRoutes(app: FastifyInstance) {
       return "ok" as const;
     });
     if (res === "missing") return fail(reply, 404, "not_found", "This job order was not found.");
-    if (res === "not_delivered") return fail(reply, 409, "not_delivered", "A job order can be closed once its CoA is marked sent.");
+    if (res === "not_delivered") return fail(reply, 409, "not_delivered", "A job order can be closed once its report is marked sent.");
     return { ok: true };
   });
 

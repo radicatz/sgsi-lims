@@ -4,6 +4,7 @@
 // The text fields of the template feed it live; the results are demo values.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "../../components";
+import { useDoc } from "../../app/session";
 
 export interface CoaFields {
   title: string;
@@ -73,8 +74,11 @@ export function CoaDocument({
   draft: boolean;
   lab: CoaLab;
 }) {
+  // what prints follows the client document (CoA_Off_and_Rapid_Plan.md s2.4): while it is a Report of Analysis, the title and terms
+  // come from Configuration > Report templates > Document issued to clients, and the number starts RPT
+  const w = useDoc(), report = w.mode === "report";
   return (
-    <div className="a4" aria-label="Certificate preview">
+    <div className="a4" aria-label={`${w.Noun} preview`}>
       {draft && (
         <span className="a4-mark" aria-hidden="true">
           DRAFT
@@ -89,12 +93,12 @@ export function CoaDocument({
           </div>
         </div>
         <div className="a4-no">
-          <b>CoA-JO-2026-0142-1</b>
+          <b>{w.prefix}-JO-2026-0142-1</b>
           <span>Revision 1</span>
           {draft && <span>Draft</span>}
         </div>
       </header>
-      <h3 className="a4-title">{f.title || "Certificate of Analysis"}</h3>
+      <h3 className="a4-title">{report ? w.title : f.title || "Certificate of Analysis"}</h3>
       <div className="a4-meta">
         <dl>
           <Pair k="Principal" v="PT Bukit Asam Tbk" />
@@ -164,7 +168,7 @@ export function CoaDocument({
         <span>Laboratory Manager</span>
       </div>
       <footer className="a4-foot">
-        <span>{f.terms}</span>
+        <span>{report ? w.terms : f.terms}</span>
         <span>
           Page 1 of 1
           <br />

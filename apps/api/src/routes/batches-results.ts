@@ -483,7 +483,7 @@ export async function batchResultsRoutes(app: FastifyInstance) {
     if ("code" in res) { const e = res as { code: number; key: string; text: string }; return fail(reply, e.code, e.key, e.text); }
     if (res.last) {
       try {
-        await runAsActor(req, SCREEN, (tx) => notify(tx, { event: "N5", title: `${res.order} is ready for its certificate`, body: `${res.no} was the last open batch of the job order.`, link: `/orders/${res.order}` }, { roles: ["lab_admin"] }, uid(req)));
+        await runAsActor(req, SCREEN, (tx) => notify(tx, { event: "N5", title: `${res.order} is ready for its report`, body: `${res.no} was the last open batch of the job order.`, link: `/orders/${res.order}` }, { roles: ["lab_admin"] }, uid(req)));
       } catch (e) { req.log.error(e); }
     }
     return { ok: true, last: res.last };

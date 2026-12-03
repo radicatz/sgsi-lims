@@ -38,6 +38,7 @@ import {
   type BatchRow,
   type Stage,
 } from "./shared";
+import { STANDARDS, STANDARD_LABEL } from "@sgsi/shared";
 
 const DUE: Array<[string, string]> = [
   ["", "Any date"],
@@ -483,9 +484,7 @@ export function Batches() {
               onChange={setStd}
               options={[
                 ["", "All standards"],
-                ["ASTM", "ASTM"],
-                ["ISO", "ISO"],
-                ["GBT", "GB/T"],
+                ...STANDARDS.map((s) => [s, STANDARD_LABEL[s]] as [string, string]),
               ]}
             />
             <Select

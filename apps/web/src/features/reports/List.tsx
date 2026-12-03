@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api, apiBlob, ApiError } from "../../app/api";
-import { useBreakpoint } from "../../app/session";
+import { useBreakpoint, useDoc } from "../../app/session";
 import {
   Avatar,
   Badge,
@@ -118,7 +118,8 @@ async function saveBlob(path: string, name: string) {
 export function Reports() {
   const bp = useBreakpoint(),
     phone = bp === "phone",
-    nav = useNavigate();
+    nav = useNavigate(),
+    w = useDoc();
   const [kind, setKind] = useState<Kind>("coa"),
     [q, setQ] = useState(""),
     [dq, setDq] = useState(""),
@@ -229,7 +230,7 @@ export function Reports() {
         u = URL.createObjectURL(b),
         a = document.createElement("a");
       a.href = u;
-      a.download = `${kind === "coa" ? "CoAs" : "RoAs"}.zip`;
+      a.download = `${kind === "coa" ? w.Abbrs : "RoAs"}.zip`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(u), 2000);
       toast(
@@ -437,14 +438,14 @@ export function Reports() {
         reset
           ? "No reports match"
           : kind === "coa"
-            ? "No CoAs yet"
+            ? `No ${w.abbrs} yet`
             : "No signed RoAs yet"
       }
       text={
         reset
           ? "Try other words or clear the filters."
           : kind === "coa"
-            ? "A CoA appears here once a job order's batches are completed and the lab starts one."
+            ? `A ${w.abbr} appears here once a job order's batches are completed and the lab starts one.`
             : "A signed RoA appears here when a batch is completed."
       }
       action={
@@ -505,7 +506,7 @@ export function Reports() {
           items={[
             {
               id: "coa" as Kind,
-              label: "CoA",
+              label: w.Abbr,
               ...(d ? { count: d.counts.all ?? 0 } : {}),
             },
             {

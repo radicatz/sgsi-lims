@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../app/api";
 import type { Tone } from "../../components";
+import { STANDARD_LABEL, type StandardCode } from "@sgsi/shared";
 
 export type OrderStatus =
   | "draft"
@@ -11,12 +12,8 @@ export type OrderStatus =
   | "delivered"
   | "closed"
   | "cancelled";
-export type Std = "ASTM" | "ISO" | "GBT";
-export const STD_LABEL: Record<Std, string> = {
-  ASTM: "ASTM",
-  ISO: "ISO",
-  GBT: "GB/T",
-};
+export type Std = StandardCode;
+export const STD_LABEL: Record<Std, string> = STANDARD_LABEL;
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   draft: "Draft",
   awaiting_samples: "Awaiting samples",
@@ -227,11 +224,11 @@ export const shortDay = (iso: string | null) =>
         { day: "numeric", month: "short" },
       )
     : "";
-export const coaLabel = (c: string | null) =>
+export const coaLabel = (c: string | null, abbr = "CoA") =>
   c === "issued"
     ? "Published"
     : c === "draft"
       ? "Draft"
       : c === "superseded"
         ? "Revised"
-        : "No CoA";
+        : `No ${abbr}`;

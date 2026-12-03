@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../app/api";
-import { useBreakpoint, useSession } from "../../app/session";
+import { useBreakpoint, useSession, useDoc } from "../../app/session";
 import {
   Badge,
   Button,
@@ -68,13 +68,15 @@ const SORT_KEY: Record<string, string> = {
   Due: "due",
   Status: "status",
   CoA: "coa",
+  Report: "coa", // the column is named after the client document (CoA_Off_and_Rapid_Plan.md s2)
 };
 
 export function Orders() {
   const { me } = useSession(),
     bp = useBreakpoint(),
     phone = bp === "phone",
-    nav = useNavigate();
+    nav = useNavigate(),
+    w = useDoc();
   const can = (p: string) => !!me?.permissions.includes(p);
   useCatalogue(can("order.create")); // load the form data now, so New job order opens at once
   const [sp, setSp] = useSearchParams();
@@ -228,12 +230,12 @@ export function Orders() {
       ),
     },
     {
-      h: "CoA",
+      h: w.Abbr,
       sort: () => 0,
       fit: true,
       render: (o) => (
         <Tag
-          label={coaLabel(o.coa)}
+          label={coaLabel(o.coa, w.abbr)}
           tone={o.coa === "issued" ? "green" : "grey"}
           icon={o.coa ? "check-circle" : "file"}
         />
@@ -404,7 +406,7 @@ export function Orders() {
                 <span>
                   RoA {o.batchesDone} / {o.batches}
                 </span>
-                <span>CoA {o.coa === "issued" ? "Published" : "—"}</span>
+                <span>{w.Abbr} {o.coa === "issued" ? "Published" : "—"}</span>
               </div>
             </div>
           ))}

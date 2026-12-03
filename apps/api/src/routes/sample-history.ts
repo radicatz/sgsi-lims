@@ -4,7 +4,8 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { SAMPLE_STATE } from "@sgsi/shared";
+import { SAMPLE_STATE, issuedDocAbbr } from "@sgsi/shared";
+import { clientDoc } from "../client-doc";
 import { authenticate, requireAny } from "../auth";
 import { asUser, system, type Tx } from "../db";
 import { fail, uuid } from "../batch-lib";
@@ -114,8 +115,9 @@ async function loadHistory(user: User, requestId: string, id: string) {
     if (aDone) ev.push({ key: "analysis-done", at: iso(aDone.at), by: who(aDone.by_user), title: "Analysis finished", detail: null, tone: "done" });
     const done = batchLog("Batch completed");
     if (done) ev.push({ key: "completed", at: iso(done.at), by: who(done.by_user), title: out.roa ? `Batch completed, signed RoA ${out.roa.roa_no} uploaded` : "Batch completed", detail: null, tone: "done" });
+    const w = await clientDoc();
     for (const rep of out.reps) {
-      if (rep.issued_at) ev.push({ key: `coa-${rep.id}`, at: iso(rep.issued_at), by: who(rep.issued_by), title: rep.revision > 1 ? `CoA revised: ${rep.report_no} published` : `${rep.report_no} published`, detail: (rep.revision_reason as string | null) ?? null, tone: "done", link: { label: rep.report_no as string, kind: "coa", to: `/reports/coa/${rep.id}` } });
+      if (rep.issued_at) ev.push({ key: `coa-${rep.id}`, at: iso(rep.issued_at), by: who(rep.issued_by), title: rep.revision > 1 ? `${issuedDocAbbr(rep.report_no as string, w)} revised: ${rep.report_no} published` : `${rep.report_no} published`, detail: (rep.revision_reason as string | null) ?? null, tone: "done", link: { label: rep.report_no as string, kind: "coa", to: `/reports/coa/${rep.id}` } });
       if (rep.voided_at) ev.push({ key: `void-${rep.id}`, at: iso(rep.voided_at), by: who(rep.voided_by), title: `${rep.report_no} voided`, detail: (rep.void_reason as string | null) ?? null, tone: "warn" });
       for (const d of (rep.sent as Array<{ on: string; by: string; at: string; channels: string[]; to: string }> | null) ?? []) ev.push({ key: `sent-${rep.id}-${d.at}`, at: iso(d.at), by: who(d.by), title: `${rep.report_no} sent`, detail: `${d.channels.join(" and ")} to ${d.to}`, tone: "done" });
     }
@@ -126,7 +128,7 @@ async function loadHistory(user: User, requestId: string, id: string) {
     if (found.state !== "not_received" && found.state !== "expected") {
       if (!has("prep") && !has("adl")) pending.push({ key: "p-prep", at: null, by: null, title: "Preparation", detail: null, tone: "pending" });
       if (!has("values")) pending.push({ key: "p-values", at: null, by: null, title: "Analysis", detail: null, tone: "pending" });
-      if (!out.reps.some((x) => x.status === "issued")) pending.push({ key: "p-coa", at: null, by: null, title: "CoA", detail: null, tone: "pending" });
+      if (!out.reps.some((x) => x.status === "issued")) pending.push({ key: "p-coa", at: null, by: null, title: w.Abbr, detail: null, tone: "pending" });
     }
     const [label, tone] = SAMPLE_STATE[found.state as keyof typeof SAMPLE_STATE] ?? [found.state, "grey"];
     return {

@@ -7,6 +7,8 @@ import { z } from "zod";
 import { authenticate, requireAny } from "../auth";
 import { asUser, type Tx } from "../db";
 import { shownStatus } from "../batch-lib";
+import { issuedDocAbbr } from "@sgsi/shared";
+import { clientDoc } from "../client-doc";
 
 const SCREEN = "Search";
 export const TYPES = ["samples", "batches", "orders", "drill_holes", "reports", "clients"] as const;
@@ -57,7 +59,7 @@ const FINDERS: Record<SearchType, (c: Ctx) => Promise<Found>> = {
       status: null, tags: [x.archived_at ? "Archived" : null, x.has_coa ? "CoA" : null].filter(Boolean) as string[], link: `/master/drill-holes?q=${encodeURIComponent(x.code as string)}`, exact: x.rk <= 1, match: "id" })) };
   },
   async reports({ tx, q, like, limit, offset, perms }) {
-    const coa = perms.includes("coa.download"), roa = perms.includes("roa.download");
+    const coa = perms.includes("coa.download"), roa = perms.includes("roa.download"), w = await clientDoc();
     const rs = await tx`select * from (
         select r.id::text as id, 'coa' as kind, r.report_no as no, r.status::text as st, j.order_no, c.name as company, r.issued_at as at from reports r join job_orders j on j.id = r.job_order_id join companies c on c.id = j.company_id
           where ${coa} and r.kind = 'coa' and r.report_no is not null and lower(r.report_no) like ${like}
@@ -68,7 +70,7 @@ const FINDERS: Record<SearchType, (c: Ctx) => Promise<Found>> = {
     const [cnt] = await tx`select (
         (select case when ${coa} then count(*) else 0 end from reports r where r.kind = 'coa' and r.report_no is not null and lower(r.report_no) like ${like}) +
         (select case when ${roa} then count(*) else 0 end from batch_documents d where lower(d.roa_no) like ${like}))::int as n`;
-    return { total: (cnt?.n ?? 0) as number, rows: rs.map((x) => ({ id: x.id, type: "reports" as const, title: x.no as string, subs: [x.kind === "coa" ? "CoA" : "RoA", x.order_no, x.company].filter(Boolean) as string[],
+    return { total: (cnt?.n ?? 0) as number, rows: rs.map((x) => ({ id: x.id, type: "reports" as const, title: x.no as string, subs: [x.kind === "coa" ? issuedDocAbbr(x.no as string, w) : "RoA", x.order_no, x.company].filter(Boolean) as string[],
       status: x.kind === "coa" ? { kind: "report", code: x.st as string } : null, tags: [], link: x.kind === "coa" ? `/reports/coa/${x.id}` : `/reports/roa/${x.no}`, exact: String(x.no).toLowerCase() === q, match: "id" })) };
   },
   async clients({ tx, q, like, limit, offset }) {

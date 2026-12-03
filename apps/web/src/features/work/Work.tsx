@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "../../app/api";
-import { useBreakpoint } from "../../app/session";
+import { useBreakpoint, useDoc } from "../../app/session";
 import { Avatar, Badge, Button, Card, Check, Dialog, Empty, Icon, PageHead, Search, Select, Table, Tabs, cx, toast, type Col, todayLabel } from "../../components";
 import { STATUS_LABEL, STATUS_TONE } from "../batches/shared";
 
@@ -158,7 +158,7 @@ export function WorkPage() {
 
 /* ---------- one queue ---------- */
 export function QueuePage() {
-  const { queue = "" } = useParams(), nav = useNavigate(), bp = useBreakpoint(), phone = bp === "phone", desk = bp === "desktop";
+  const { queue = "" } = useParams(), nav = useNavigate(), bp = useBreakpoint(), phone = bp === "phone", desk = bp === "desktop", w = useDoc();
   const [text, setText] = useState(""), [dq, setDq] = useState(""), [late, setLate] = useState(false), [company, setCompany] = useState(""), [picked, setPicked] = useState<string[]>([]), [busy, setBusy] = useState(false);
   useEffect(() => { const t = setTimeout(() => setDq(text), 250); return () => clearTimeout(t); }, [text]);
   useEffect(() => setPicked([]), [queue, dq, late, company]);
@@ -185,14 +185,14 @@ export function QueuePage() {
       const res = await fetch("/api/reports/download", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ kind: "coa", ids: picked }) });
       if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { text?: string }).text ?? "The files could not be downloaded.");
       const u = URL.createObjectURL(await res.blob()), a = document.createElement("a");
-      a.href = u; a.download = "CoAs.zip"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+      a.href = u; a.download = `${w.Abbrs}.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
       toast(`${picked.length} ${picked.length === 1 ? "file" : "files"} downloaded`); setPicked([]);
     } catch (e) { toast((e as Error).message, "error"); } finally { setBusy(false); }
   };
   const cols: Array<Col<QueueRow> | false> = [
     !!d?.bulk && { h: "", w: 40, render: (r) => <span onClick={(e) => e.stopPropagation()}><Check on={picked.includes(r.id)} onChange={() => toggle(r.id)} label="" id={`wk-pick-${r.id}`} /></span> },
     { h: "Waiting", fit: true, render: (r) => <span className={cx("row g6 t-sm", isLate(r) && "c-err")}>{isLate(r) && <Icon n="warning" />}{waiting(r.since)}</span> },
-    { h: d?.id === "awaiting" || d?.id === "coa-generate" ? "Job order" : d?.id === "coa-send" ? "CoA" : "Batch", fit: true, render: (r) => <span className="col" style={{ gap: 0 }}><b className="t-data-b c-head">{r.number}</b>{r.numberSub && <span className="t-cap c-sec">{dShort(r.numberSub)}</span>}</span> },
+    { h: d?.id === "awaiting" || d?.id === "coa-generate" ? "Job order" : d?.id === "coa-send" ? w.Abbr : "Batch", fit: true, render: (r) => <span className="col" style={{ gap: 0 }}><b className="t-data-b c-head">{r.number}</b>{r.numberSub && <span className="t-cap c-sec">{dShort(r.numberSub)}</span>}</span> },
     desk && d?.id !== "awaiting" && d?.id !== "coa-generate" && { h: "Job order", fit: true, render: (r) => <span className="t-data c-act">{r.orderNo}</span> },
     { h: "Client", fill: true, render: (r) => <span className="t-sm">{r.company}</span> },
     desk && d?.id !== "coa-send" && { h: d?.id === "coa-generate" ? "Batches" : "Samples", fit: true, render: (r) => <span className="t-sm">{r.samples ?? ""}</span> },

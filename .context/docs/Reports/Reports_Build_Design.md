@@ -190,7 +190,7 @@ Where a rule below comes from the lab's samples, the source is named: the RoA is
 | **Bases** (both samples agree) | **TM:** AR only. **IM:** ADB only. **Ash:** ADB, DB, AR (DAF "-"). **VM, FC, TS, GCV:** every chosen basis. **HGI** and the Ash analysis and Trace element items: one value across the basis columns, as the CoA prints HGI. **Net CV:** AR only. Converted from ADB with `fromAdb()` in `packages/shared` |
 | **Basis columns** | Air Dried, Dry, Dry Ash Free, As Received, in that order (the RoA). A basis the draft turns off drops its column |
 | **Mass as received (kg)** | The first row of each sample, from reception (the RoA) |
-| **Fixed carbon** | **By difference on each basis, from the rounded values** of that basis (D-13, closed): ADB = 100 − IM − Ash − VM; DB = 100 − Ash − VM; DAF = 100 − VM; AR = 100 − TM − Ash − VM. The method column prints the standard's proximate practice (ASTM D3172, as both samples), not "By calculation" (open point 13) |
+| **Fixed carbon** | **The ADB value converted to each basis**, like the other parameters (D-13, **changed Dec 3, 2026** from `pdf-roa-contoh.pdf`, which prints it so on all four samples; the earlier rule, 100 minus the rounded components of each basis, printed 33.00 where the lab prints 32.99). The ADB value itself is 100 − IM − Ash − VM at entry. The difference of the rounded values is used only when the value cannot be converted. The method column prints the standard's proximate practice (ASTM D3172, as both samples), not "By calculation" (open point 13) |
 | **Net CV** | Printed only when NCV is ordered on the job order (lab, Nov 20). Neither sample prints it |
 | **Detection limit** | A value below its method's limit prints as `<limit` (W-9); a value saved with "<" prints as typed |
 | **Parameters** | The job order's ordered parameters, in catalogue order. The draft can turn any off (the values stay in the system). PREP, ADL and O are never printed |
@@ -349,7 +349,7 @@ Further demo data:
 
 | Kind | What |
 | --- | --- |
-| Unit (`packages/shared`) | The payload maths against the RoA sample and the shipment workbook fixture: Ash DB and AR, VM DAF, GCV AR, DB and DAF, FC by difference on each basis, `<limit`, rounding, no thousands separator; page filling (a sample never splits) |
+| Unit (`packages/shared`) | The payload maths against the RoA sample and the shipment workbook fixture: Ash DB and AR, VM DAF, GCV AR, DB and DAF, FC converted on each basis (D-13, Dec 3, 2026), `<limit`, rounding, no thousands separator; page filling (a sample never splits) |
 | Live API (`scripts/check-reports.ts`) | Every route as the right and the wrong role. Generate guards. Draft edits. Send and withdraw. **Signing: only the signed-in signatory can sign; the Lab admin, the Superadmin and a different Supervisor are refused; a wrong password is refused and counted; a changed signatory moves the request and notifies both people; a typed signatory is refused on the job order.** Publish results: number, file present, SHA-256 matches, job order Reported, N6. Revise and supersede. Void and the next revision number. Mark sent (Delivered, channels from the lookup, no future date). The zip. A CSO never sees a draft; an Analyst never sees a CoA. A signature can only be set by its owner; only the Manager can set the stamp |
 | Browser (`e2e/phase4-reports-a.spec.ts`, `-b`), at 1440, 834 and 390 | Lab admin generates from the job order, changes bases and parameters, sends for signature. The Manager signs with their password. The CSO finds it in Reports, marks it sent, sees Delivered. Lab admin revises; the Manager returns it once, then signs revision 2 (revision 1 shows Superseded). Superadmin voids. The CSO changes the signatory to the Supervisor, who signs. Analyst opens a RoA. The CSO's list has no RoA tab |
 
@@ -540,7 +540,7 @@ Phase 4 is **built** (CoA generate, draft, sign, PDF, Mark sent, revise, void, R
 | # | Gate item | Today | Needs | Where in the app |
 | --- | --- | --- | --- | --- |
 | G1 | A real job order with completed batches | Demo data only (`pnpm seed:reports`, JO-2026-0120 to 0129) | The lab's first real job order entered, its batches completed with their signed RoAs | Whole chain |
-| G2 | Fixed carbon on AR | The app takes FC by difference on each basis (D-13): 32.99 where the lab's paper shows 33.00 | The lab's rule for the AR column (round the converted value, or the difference of rounded values) | `certificate.ts` buildRows, `calc.ts` |
+| G2 | Fixed carbon on AR | **Decided Dec 3, 2026 (owner):** the app converts the ADB value, as the lab's sample RoA does (32.99; the difference of rounded values would give 33.00). The shipment workbook disagrees (FC ar 36.7 by difference), so G2 closes for good when the first real CoA matches the lab's own (G9) | Compare FC on AR of the first real CoA with the lab's paper | `certificate.ts` buildRows |
 | G3 | Methods list and detection limits | Configuration defaults print as they are (answer 6, Nov 20) | The lab's methods with editions and detection limits | Configuration > Methods and standards |
 | G4 | Signature and stamp images | Placeholders (`b_sutrisno-sign.png`, `sgsi-stamp.svg`, a generated one for the Supervisor), stored as `demo-` files | The real PNGs, transparent background, from each signatory and the lab stamp. **Retire the demo images before go-live** | Profile > Signature, Lab stamp (Manager) |
 | G5 | Form codes and terms | CoA `FM-LAB-014 rev 1` and RoA `FM-LAB-021` are placeholders; the terms line is a default | The lab's form code and revision for each report and the exact terms wording | Configuration > Report templates |
@@ -552,6 +552,37 @@ Phase 4 is **built** (CoA generate, draft, sign, PDF, Mark sent, revise, void, R
 **Known differences from the frames (not gate items):** the full Profile page with Change password (Phase 5 builds the Profile), Configuration > Report templates preview still draws its own certificate (needs fonts served to the browser), no select-all checkbox on the Reports list.
 
 **How the gate is closed.** Run G1 with the lab; for each of G2 to G9, record the lab's answer here, change the default or setting, and re-issue a certificate. When the lab signs off the printed CoA and RoA, mark the phase's gate met in `V1_Build_Plan.md`.
+
+## 19 · The client document: a report until SGSI may publish a certificate (Dec 3, 2026)
+
+The SGSI team answered that **SGSI may not publish a Certificate of Analysis yet**. The owner chose option A of `../Project/CoA_Off_and_Rapid_Plan.md`: keep this phase's flow and issue a **Report of Analysis** instead (spec D-52).
+
+| | Report of Analysis (now) | Certificate of Analysis (when SGSI qualifies) |
+| --- | --- | --- |
+| Setting | Configuration > Report templates > **Document issued to clients** (`client_document`). A missing setting means the report | The same card, set to Certificate of Analysis |
+| Printed title | From the setting, default "Report of Analysis" | The active template's title |
+| Terms line | From the setting, default "This report may not be reproduced except in full." | The active template's terms |
+| Statement, form code, layout | The active template | The active template |
+| Number | `RPT-{job order}-{revision}` | `CoA-{job order}-{revision}` |
+| Screens | "Report", "Reports to generate", "Mark report as sent", "Report published, to send" | "CoA", as before |
+| Flow | Unchanged: draft, send for signature, sign, publish (job order Reported), mark sent (Delivered), revise, void | The same |
+
+- **Issued documents keep their name and number.** Search results and Sample history name an issued document by its own number (`CoA-…` stays "CoA", `RPT-…` reads "Report").
+- **Internal names are unchanged:** report kind `coa`, permissions `coa.*`, the address `/reports/coa/:id`, the `reports` bucket. Error messages read "report", which is right for either document.
+- **The title can't contain "certif"**: the setting refuses it and asks for the certificate mode instead.
+- **Where:**
+
+  | Part | Files |
+  | --- | --- |
+  | Shared word table and number | `packages/shared/src/clientDoc.ts` (`docWords`, `clientDocNumber`, `issuedDocAbbr`) |
+  | API | `apps/api/src/client-doc.ts`, the number in `certificate-issue.ts`, the title and terms in `certificate-data.ts`, the names in N9 and N10, the My work queues, zip names, search and sample history |
+  | Web | `useDoc()` in `app/session.tsx`, used on the job order card and tab, the Reports list, the report page and its dialogs, Mark sent, My work, Profile, the signing cards and Configuration |
+
+- **Gate:** G2 to G9 (section 18) now read "the client document". G5 (form codes and terms) applies to the report's terms line in the new card.
+- **Known gap, older than this change:** Configuration > Laboratory > Numbering has a "CoA" pattern that issuing has never used; the number has always been fixed in code. It is kept, labelled "CoA (certificate)".
+- **Accreditation line:** the letterhead prints "Accreditation {number}" from Configuration > Laboratory. The demo value `LP-1234-IDN` is a placeholder. Clear it, or enter SGSI's real number, before the first real report: a report must not show an accreditation SGSI does not hold.
+- **Stored PDF (fixed Dec 3, 2026):** a leftover PDF in Storage with the same number, with no report behind it, used to block issuing ("The resource already exists"). It is now replaced. A number another report holds is refused.
+- **Not yet in the frames:** the new card, and the word "Report" where the frames say "CoA". They are updated when FigCraft is connected again.
 
 ## Build status
 

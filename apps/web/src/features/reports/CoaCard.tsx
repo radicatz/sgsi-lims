@@ -18,6 +18,7 @@ import {
   toast,
   type Tone,
 } from "../../components";
+import { useDoc } from "../../app/session";
 
 interface Slot {
   id: string;
@@ -79,14 +80,15 @@ export function CoaCard({
 }) {
   const q = useOrderCoa(no),
     nav = useNavigate(),
-    qc = useQueryClient();
+    qc = useQueryClient(),
+    w = useDoc();
   const [busy, setBusy] = useState(false),
     [pick, setPick] = useState<string | null>(null),
     [sent, setSent] = useState(false);
   const d = q.data;
   if (!d)
     return (
-      <Card title="Certificate of Analysis">
+      <Card title={w.title}>
         <Empty icon="certificate" title="Loading" />
       </Card>
     );
@@ -154,7 +156,7 @@ export function CoaCard({
         return (
           <Empty
             icon="certificate"
-            title="The CoA is not ready"
+            title={`The ${w.abbr} is not ready`}
             text={
               d.batches.total
                 ? `Every batch needs its signed RoA and to be completed first (${d.batches.done} of ${d.batches.total} done).`
@@ -179,7 +181,7 @@ export function CoaCard({
                   disabled={busy}
                   onClick={generate}
                 >
-                  Generate CoA
+                  Generate {w.abbr}
                 </Button>
               </span>
             )}
@@ -188,8 +190,8 @@ export function CoaCard({
       case "preparing":
         return (
           <Note icon="pencil-simple">
-            The lab is preparing the CoA. You will be asked to sign it when it
-            is ready.
+            The lab is preparing the {w.abbr}. You will be asked to sign it when
+            it is ready.
           </Note>
         );
       case "draft":
@@ -296,7 +298,7 @@ export function CoaCard({
     !["cancelled", "closed"].includes(d.orderStatus);
   return (
     <Card
-      title="Certificate of Analysis"
+      title={w.title}
       actions={
         d.state === "ready" || d.state === "not_ready" ? undefined : (
           <Badge sm label={label[0]} tone={label[1]} />
@@ -337,7 +339,7 @@ export function CoaCard({
       {pick && (
         <Confirm
           title="Move the signature request?"
-          text={`The CoA for ${no} waits for ${endDot(slot?.signatory?.name ?? "the current signatory")} If ${nextName} becomes the signatory, the request moves to the new signatory and both are notified.`}
+          text={`The ${w.abbr} for ${no} waits for ${endDot(slot?.signatory?.name ?? "the current signatory")} If ${nextName} becomes the signatory, the request moves to the new signatory and both are notified.`}
           ok="Move request"
           busy={busy}
           onOk={() => changeSignatory(pick, true)}

@@ -29,9 +29,17 @@ describe("certificate rows", () => {
   it("prints the calorific value as whole kcal/kg with the unit in the name, no thousands separator", () => {
     expect(rows["Gross Calorific Value (kcal/kg)"]!.cells).toEqual(["5914", "6745", "6798", "4748"]);
   });
-  it("works out fixed carbon by difference on each basis from the rounded values (D-13)", () => {
-    // the lab's paper prints 32.99 for AR, which is the converted value; the difference gives 33.00 (to confirm with the lab)
-    expect(rows["Fixed Carbon"]!.cells).toEqual(["41.09", "46.86", "47.24", "33.00"]);
+  it("converts fixed carbon from the ADB value to each basis, as the lab's RoA prints it (D-13)", () => {
+    // pdf-roa-contoh.pdf prints 32.99 for AR; 100 - TM - Ash - VM on the rounded AR values would give 33.00
+    expect(rows["Fixed Carbon"]!.cells).toEqual(["41.09", "46.86", "47.24", "32.99"]);
+  });
+  it("matches the lab's RoA on its other samples, where the difference of rounded values would be off by 0.01", () => {
+    // OC-2 and OC-3 of pdf-roa-contoh.pdf: the paper prints 32.25 and 31.13; the difference gives 32.24 and 31.14
+    const sample = (tm: string, im: string, ash: string, vm: string, fc: string): CertSampleInput => ({ ...SAMPLE, values: { TM: val(tm, "ar"), IM: val(im, "adb"), ASH: val(ash, "adb"), VM: val(vm, "adb"), FC: val(fc, "adb") } });
+    const fcAr = (s: CertSampleInput) => by(buildRows(PARAMS, s, [...ALL]))["Fixed Carbon"]!.cells[3];
+    expect(fcAr(sample("31.35", "15.27", "3.44", "41.49", "39.80"))).toBe("32.25");
+    expect(fcAr(sample("32.11", "15.69", "1.67", "43.98", "38.66"))).toBe("31.13");
+    expect(fcAr(sample("29.34", "13.20", "2.97", "44.92", "38.91"))).toBe("31.67");
   });
   it("leaves out preparation values and keeps the method column", () => {
     expect(Object.keys(rows)).not.toContain("Preparation");
@@ -41,7 +49,7 @@ describe("certificate rows", () => {
   it("drops a basis the draft turned off, and keeps the order", () => {
     const r = by(buildRows(PARAMS, SAMPLE, ["adb", "ar"]));
     expect(r["Volatile Matter"]!.cells).toEqual(["45.90", "36.85"]);
-    expect(r["Fixed Carbon"]!.cells).toEqual(["41.09", "33.00"]);
+    expect(r["Fixed Carbon"]!.cells).toEqual(["41.09", "32.99"]);
   });
   it("shows a dash when an input is missing, never zero", () => {
     const s: CertSampleInput = { ...SAMPLE, values: { IM: val("12.32", "adb"), VM: val("45.90", "adb") } };   // no TM, no Ash

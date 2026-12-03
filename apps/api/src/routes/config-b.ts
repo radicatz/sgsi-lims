@@ -5,6 +5,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { asUser, type Tx } from "../db";
+import { STANDARDS } from "@sgsi/shared";
 
 const SCREEN = "Configuration";
 const fail = (reply: FastifyReply, code: number, key: string, message: string, field?: string) => reply.code(code).send({ code: key, text: message, ...(field ? { field } : {}) });
@@ -20,7 +21,7 @@ const ServiceBody = z.object({
   parameterIds: z.array(z.string().uuid()).max(100).refine((a) => new Set(a).size === a.length, "Each parameter once."),
 });
 const MethodBody = z.object({
-  parameterId: z.string().uuid(), family: z.enum(["ASTM", "ISO", "GBT"]),
+  parameterId: z.string().uuid(), family: z.enum(STANDARDS),
   methodCode: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9 ./-]{0,19}$/, "Up to 20 letters, numbers, dots, slashes or dashes."),
   edition: z.string().trim().regex(/^[0-9]{4}$/, "Four digits, for example 2023."),
   title: z.string().trim().max(200).optional().default(""),

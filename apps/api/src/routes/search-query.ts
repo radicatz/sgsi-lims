@@ -1,6 +1,7 @@
 // The pure part of Advanced search (Phase 5, slice B3): the field lists, the operators and `build`, which turns a definition into a where clause with bound parameters.
 // Nothing here touches the database, so it is unit-tested alone (search-query.test.ts).
 import { z } from "zod";
+import { STANDARDS, STANDARD_LABEL } from "@sgsi/shared";
 
 export const LIMIT = 500;
 const TZ = "Asia/Makassar";
@@ -39,7 +40,7 @@ export const FIELDS: Record<Target, Field[]> = {
     { id: "order", label: "Job order", type: "text", expr: "j.order_no", show: true },
     { id: "client", label: "Client", type: "text", expr: "c.name", show: true },
     { id: "status", label: "Status", type: "choice", expr: "b.status", options: BATCH_ST, show: true },
-    { id: "standard", label: "Standard", type: "choice", expr: "b.standard", options: [["ASTM", "ASTM"], ["ISO", "ISO"], ["GBT", "GB/T"]] },
+    { id: "standard", label: "Standard", type: "choice", expr: "b.standard", options: STANDARDS.map((s) => [s, STANDARD_LABEL[s]]) },
     { id: "created", label: "Created", type: "date", expr: d("b.created_at") },
     { id: "deadline", label: "Deadline", type: "date", expr: "b.deadline_on", show: true },
     { id: "roa", label: "RoA number", type: "text", expr: "(select roa_no from batch_documents bd where bd.batch_id = b.id)" },

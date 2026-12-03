@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, apiBlob, ApiError } from "../../app/api";
-import { useBreakpoint } from "../../app/session";
+import { useBreakpoint, useDoc } from "../../app/session";
 import {
   Alert,
   Badge,
@@ -28,6 +28,7 @@ import { COA_STATUS } from "./status";
 import { useSigningImage } from "../common/SigningCards";
 import { MarkSentDialog } from "./MarkSentDialog";
 import { DocThumb } from "./DocThumb";
+import { clientDocNumber } from "@sgsi/shared";
 
 interface Coa {
   id: string;
@@ -221,7 +222,8 @@ export function CoaPage() {
     qc = useQueryClient(),
     bp = useBreakpoint(),
     phone = bp === "phone",
-    desk = bp === "desktop";
+    desk = bp === "desktop",
+    w = useDoc();
   const q = useQuery({
     queryKey: ["coa", id],
     queryFn: () => api<Coa>(`/reports/coa/${id}`),
@@ -330,7 +332,7 @@ export function CoaPage() {
     return (
       <div className="page">
         <Card>
-          <Empty icon="certificate" title="Loading certificate" />
+          <Empty icon="certificate" title={`Loading ${w.noun}`} />
         </Card>
       </div>
     );
@@ -340,7 +342,7 @@ export function CoaPage() {
         <Card>
           <Empty
             icon="certificate"
-            title="Certificate not found"
+            title={`${w.Noun} not found`}
             text="It may have been removed, or you may not have access."
             action={
               <Button onClick={() => nav("/reports")}>Back to reports</Button>
@@ -399,7 +401,7 @@ export function CoaPage() {
         method: "POST",
         json: { password: pw },
       });
-      toast("Certificate signed and published");
+      toast(`${w.Noun} signed and published`);
       setDlg(null);
       setPw("");
       refresh();
@@ -440,7 +442,7 @@ export function CoaPage() {
         u = URL.createObjectURL(b),
         a = document.createElement("a");
       a.href = u;
-      a.download = `${c.number ?? "CoA"}.pdf`;
+      a.download = `${c.number ?? `Draft ${w.abbr}`}.pdf`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(u), 2000);
     } catch (e) {
@@ -490,7 +492,7 @@ export function CoaPage() {
         method: "POST",
         json: { reason },
       });
-      toast("Certificate voided");
+      toast(`${w.Noun} voided`);
       setDlg(null);
       setReason("");
       refresh();
@@ -529,7 +531,7 @@ export function CoaPage() {
     list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
   const draft = c.status === "draft" && c.can.edit,
     waitingNow = c.status === "awaiting_signature";
-  const titleText = c.number ?? "Draft CoA";
+  const titleText = c.number ?? `Draft ${w.abbr}`;
 
   const actions = (
     <>
@@ -665,7 +667,7 @@ export function CoaPage() {
     c.can.sign ? (
       <Alert
         tone="info"
-        title={`${c.signing.sentBy ?? "The lab"} asks you to sign this certificate`}
+        title={`${c.signing.sentBy ?? "The lab"} asks you to sign this ${w.noun}`}
         text={`Sent on ${sentOn}. Check every page, then sign or return it with a comment.`}
       />
     ) : (
@@ -692,7 +694,7 @@ export function CoaPage() {
     <Alert
       tone="info"
       title={`Save these bases and signatory as ${c.company}'s default?`}
-      text="The next CoA for this client starts with them."
+      text={`The next ${w.abbr} for this client starts with them.`}
       action={
         <>
           <Button
@@ -1003,7 +1005,7 @@ export function CoaPage() {
     </Card>
   );
   const previewCard = (
-    <Card title={phone ? "Certificate" : "Preview"}>
+    <Card title={phone ? w.Noun : "Preview"}>
       <Preview
         id={c.id}
         v={`${c.status}-${ver}`}
@@ -1077,7 +1079,7 @@ export function CoaPage() {
 
       {dlg === "send" && (
         <Dialog
-          title="Send CoA for signature?"
+          title={`Send ${w.abbr} for signature?`}
           size="sm"
           phone={phone}
           onClose={() => setDlg(null)}
@@ -1103,7 +1105,7 @@ export function CoaPage() {
       )}
       {dlg === "sign" && (
         <Dialog
-          title={`Sign and publish CoA for ${c.orderNo}?`}
+          title={`Sign and publish ${w.abbr} for ${c.orderNo}?`}
           size="md"
           phone={phone}
           onClose={() => setDlg(null)}
@@ -1123,7 +1125,7 @@ export function CoaPage() {
         >
           <div className="col g16">
             <span className="t-sm c-sec">
-              It gets the number CoA-{c.orderNo}-{c.revision}, your signature
+              It gets the number {clientDocNumber(w, c.orderNo, c.revision)}, your signature
               and the lab stamp, and can no longer be edited.
             </span>
             <div
@@ -1166,7 +1168,7 @@ export function CoaPage() {
                   <span className="t-sm c-sec">{ct.signatory.title}</span>
                 )}
                 <span className="t-sm c-mut">
-                  Printed on the certificate with the lab stamp.
+                  Printed on the {w.noun} with the lab stamp.
                 </span>
               </span>
             </div>
@@ -1176,7 +1178,7 @@ export function CoaPage() {
                 title="You have no signature yet"
                 text={
                   <>
-                    The certificate prints your name over a line.{" "}
+                    The {w.noun} prints your name over a line.{" "}
                     <Link to="/profile" className="c-act">
                       Add your signature on your Profile
                     </Link>
@@ -1189,7 +1191,7 @@ export function CoaPage() {
               <Alert
                 tone="warning"
                 title="The lab has no stamp yet"
-                text="The certificate prints without the stamp. The Manager adds it on their Profile."
+                text={`The ${w.noun} prints without the stamp. The Manager adds it on their Profile.`}
               />
             )}
             <PasswordField
@@ -1280,7 +1282,7 @@ export function CoaPage() {
           }
         >
           <p className="t-sm c-sec" style={{ margin: 0 }}>
-            The certificate goes back to draft and can be edited again.
+            The {w.noun} goes back to draft and can be edited again.
           </p>
         </Dialog>
       )}
@@ -1386,7 +1388,7 @@ export function CoaPage() {
           onClose={() => setDlg(null)}
           footer={
             <>
-              <Button onClick={() => setDlg(null)}>Keep CoA</Button>
+              <Button onClick={() => setDlg(null)}>Keep {w.abbr}</Button>
               <Button
                 type="primary"
                 tone="danger"
@@ -1394,14 +1396,14 @@ export function CoaPage() {
                 disabled={busy}
                 onClick={voidIt}
               >
-                Void CoA
+                Void {w.abbr}
               </Button>
             </>
           }
         >
           <div className="col g12">
             <span className="t-sm c-sec">
-              The number is never reused. Anyone who downloaded this certificate
+              The number is never reused. Anyone who downloaded this {w.noun}
               should be told it is void.
             </span>
             <TextArea

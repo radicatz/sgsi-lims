@@ -8,6 +8,7 @@ import { admin, authClient } from "../supabase";
 import { asUser, getSetting, sql, system } from "../db";
 import { authenticate, authenticateForPassword, forgetToken } from "../auth";
 import { env } from "../env";
+import { clientDocSetting } from "../client-doc";
 
 interface Security { lock_after_attempts: number; lock_minutes: number; idle_sign_out_minutes: number; warn_before_seconds: number; reset_link_minutes?: number; invite_days?: number;
   min_password_length: number; require_letter_and_number: boolean; require_special_character: boolean; forbid_email_in_password: boolean }
@@ -94,7 +95,7 @@ export async function sessionRoutes(app: FastifyInstance) {
 
   r.get("/me", { preHandler: authenticate }, async (req): Promise<Me> => {
     // the two settings and the profile queries are independent, so they run at the same time
-    const [sec, tz, mine] = await Promise.all([getSetting<Security>("security"), getSetting<string>("timezone"),
+    const [sec, tz, doc, mine] = await Promise.all([getSetting<Security>("security"), getSetting<string>("timezone"), clientDocSetting(),
       asUser(req.user!, { requestId: req.id }, async (tx) => {
         const [p] = await tx`select id, email, full_name, title, prefs, password_changed_at from profiles where id = auth.uid()`;
         const roles = await tx`select r.code from user_roles ur join roles r on r.id = ur.role_id where ur.user_id = auth.uid() order by r.sort_order`;
@@ -103,7 +104,8 @@ export async function sessionRoutes(app: FastifyInstance) {
       })]);
     return { id: mine.p.id, email: mine.p.email, fullName: mine.p.full_name, title: mine.p.title, roles: mine.roles.map((x) => x.code as string),
       permissions: req.user!.permissions, prefs: mine.p.prefs ?? {}, unread: mine.unread, passwordChangedAt: mine.p.password_changed_at ?? null,
-      settings: { timezone: tz ?? env.LAB_TIMEZONE, idleSignOutMinutes: sec.idle_sign_out_minutes, warnBeforeSeconds: sec.warn_before_seconds } };
+      settings: { timezone: tz ?? env.LAB_TIMEZONE, idleSignOutMinutes: sec.idle_sign_out_minutes, warnBeforeSeconds: sec.warn_before_seconds,
+        clientDocument: { mode: doc.mode, title: doc.title, terms: doc.terms } } };
   });
 
   r.patch("/me", { preHandler: authenticate, schema: { body: z.object({ fullName: z.string().trim().min(2).optional(), prefs: z.record(z.unknown()).optional() }) } }, async (req, reply) => {

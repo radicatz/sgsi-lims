@@ -58,11 +58,11 @@ test.describe.serial("reports, slice B", () => {
       await expect(page.locator("#rp-chip-sent")).toBeVisible();
     }
     await page.locator("#rp-q").first().fill("JO-2026-0121");
-    await expect(page.getByText("CoA-JO-2026-0121-1").first()).toBeVisible();
-    await expect(page.getByText("CoA-JO-2026-0120-1")).toHaveCount(0);
+    await expect(page.getByText(/(CoA|RPT)-JO-2026-0121-1/).first()).toBeVisible();
+    await expect(page.getByText(/(CoA|RPT)-JO-2026-0120-1/)).toHaveCount(0);
     if (!phone) {
       await page.locator("#rp-q").fill("");
-      await expect(page.getByText("CoA-JO-2026-0120-1").first()).toBeVisible();
+      await expect(page.getByText(/(CoA|RPT)-JO-2026-0120-1/).first()).toBeVisible();
       // a CoA with no PDF yet (draft, awaiting signature) can't be picked: its box is disabled
       const off = page.locator("[id^=rp-pick-].dis");
       if (await off.count()) { await off.first().click(); await expect(page.getByText(/selected/)).toHaveCount(0); }
@@ -78,7 +78,7 @@ test.describe.serial("reports, slice B", () => {
       await page.getByRole("dialog").getByRole("button", { name: "Apply" }).click();
     }
     await page.locator("#rp-q").first().fill("JO-2026-0121");
-    await page.getByText("CoA-JO-2026-0121-1").first().click();
+    await page.getByText(/(CoA|RPT)-JO-2026-0121-1/).first().click();
     await expect(page).toHaveURL(/\/reports\/coa\//);
     await expect(page.locator("#coa-marksent")).toBeVisible();           // the CSO marks it sent
     await expect(page.locator("#coa-download")).toBeVisible();
@@ -88,7 +88,7 @@ test.describe.serial("reports, slice B", () => {
     const phone = info.project.name === "phone";
     await signIn(page, "maya@sgsi.co.id");
     await page.goto("/reports");
-    await expect(page.getByRole("tab", { name: /CoA/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /CoA|Report/ })).toBeVisible();
     if (!phone) { await expect(page.locator("#rp-chip-draft")).toBeVisible(); await page.locator("#rp-chip-draft").click(); await expect(page.getByText("Draft, no number").first()).toBeVisible(); }
     await page.getByRole("tab", { name: /RoA/ }).click();
     await page.locator("#rp-q").first().fill("RoA-0450");
@@ -96,13 +96,13 @@ test.describe.serial("reports, slice B", () => {
     await expect(page).toHaveURL(/\/reports\/roa\/B-2026-0450/);
     await expect(page.getByText("Internal, not for distribution")).toBeVisible();
     await expect(page.getByText("Used in")).toBeVisible();
-    await expect(page.getByText("CoA-JO-2026-0120-1")).toBeVisible();
+    await expect(page.getByText(/(CoA|RPT)-JO-2026-0120-1/)).toBeVisible();
     await signIn(page, "fitri@sgsi.co.id");
     await page.goto("/reports/roa/B-2026-0450");
     await expect(page.getByText("Internal, not for distribution")).toBeVisible();
     await expect(page.getByText("Used in")).toHaveCount(0);
     await page.goto("/reports");
-    await expect(page.getByRole("tab", { name: /CoA/ })).toHaveCount(0);   // an analyst sees RoAs only
+    await expect(page.getByRole("tab", { name: /CoA|Report/ })).toHaveCount(0);   // an analyst sees RoAs only
   });
 
   test("RB4: Mark sent by the CSO, Revise by the Lab admin, Void by the Superadmin", async ({ page, request }, info) => {
@@ -125,7 +125,7 @@ test.describe.serial("reports, slice B", () => {
     // Mark sent, from the job order's CoA card
     await signIn(page, "rina@sgsi.co.id");
     await page.goto(`/orders/${order}/coa`);
-    await expect(page.locator("#coa-no")).toContainText(`CoA-${order}-1`);
+    await expect(page.locator("#coa-no")).toContainText(new RegExp(`(CoA|RPT)-${order}-1`));
     await page.locator("#coa-marksent").click();
     await page.locator("#ms-confirm").click();
     await expect(page.getByText("Choose at least one way it was sent.")).toBeVisible();
@@ -161,7 +161,7 @@ test.describe.serial("reports, slice B", () => {
     await expect(page.getByText("Write the reason.")).toBeVisible();
     await page.locator("#coa-reason").fill("Issued for the wrong job order");
     await page.locator("#coa-void-ok").click();
-    await expect(page.getByText("Certificate voided").first()).toBeVisible();
+    await expect(page.getByText(/(Certificate|Report) voided/).first()).toBeVisible();
     await expect(page.getByText(/Void since/)).toBeVisible();
     if (!phone) await expect(page.getByText("Issued for the wrong job order").first()).toBeVisible();
   });

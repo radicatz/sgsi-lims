@@ -1,6 +1,6 @@
 // The RoA the app drafts for a batch (owner, Nov 24 2026; Reports_Build_Design.md 17): the batch's parameters, every sample that reached the lab
 // and is not on hold, the latest round of each value (entered or verified), on all four bases. Read under the caller's RLS (`result.read`).
-import { methodLabel, roaSample, valueKey, renderRoaFooter, renderRoaHtml, type CertParam, type CertValue, type RoaPayload } from "@sgsi/shared";
+import { methodLabel, roaSample, valueKey, renderRoaFooter, renderRoaHtml, type CertParam, type CertValue, type RoaPayload, standardLabel } from "@sgsi/shared";
 import type { Tx } from "./db";
 import { TZ } from "./batch-lib";
 import { env } from "./env";
@@ -53,7 +53,7 @@ export async function buildRoaPayload(tx: Tx, batchNo: string, o: { number?: str
     reportedOn: o.reportedOn ?? dayIn(new Date())!,
     lab: { name: l.name ?? "PT Sentra Geo Survey Indonesia", address: l.address ?? "", accreditation: l.accreditation || null, placeOfIssue: l.place_of_issue ?? "Samarinda" },
     client: { name: b.company as string, address: (b.company_address as string | null) ?? "", attention: (att?.full_name as string | undefined) ?? "", reference: (b.client_reference as string | null) ?? "" },
-    batchNo: b.batch_no as string, jobOrderNo: b.order_no as string, standard: b.standard === "GBT" ? "GB/T" : (b.standard as string),
+    batchNo: b.batch_no as string, jobOrderNo: b.order_no as string, standard: standardLabel(b.standard as string),
     receivedOn: dayIn(firstIn as Date | null) ?? "",
     testedFrom: dayIn((b.analysis_started_at as Date | null) ?? (tested?.first as Date | null) ?? null), testedTo: dayIn((b.analysis_finished_at as Date | null) ?? (tested?.last as Date | null) ?? null),
     samples: samples.map((s) => roaSample(cp, { sampleCode: (s.sample_code as string) ?? "", sampleNo: (s.sample_no as string) ?? "", mass: s.mass == null ? null : Number(s.mass).toFixed(2), values: valuesOf.get(s.id as string) ?? {} })),

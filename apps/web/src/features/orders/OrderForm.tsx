@@ -37,6 +37,8 @@ import {
   type OrderDetail,
   type Std,
 } from "./shared";
+import { STANDARDS } from "@sgsi/shared";
+import { useDoc } from "../../app/session";
 
 interface Form {
   companyId: string;
@@ -438,6 +440,7 @@ function SignatoryPicker({
   set: (p: Partial<Form>) => void;
   phone: boolean;
 }) {
+  const w = useDoc();
   const shown = form.signatoryName && (
     <span className="row g12 wrap">
       <b className="t-sm w6">{form.signatoryName}</b>
@@ -451,7 +454,7 @@ function SignatoryPicker({
       id="jo-signatory"
       label="Signatory (optional)"
       shown={shown}
-      placeholder="Choose who signs the CoA"
+      placeholder={`Choose who signs the ${w.abbr}`}
       phone={phone}
     >
       {(close) => (
@@ -1002,7 +1005,7 @@ function FormBody({
           Standard<span className="req">*</span>
         </span>
         <div className="row g8 wrap">
-          {(["ASTM", "ISO", "GBT"] as Std[]).map((s) => (
+          {(STANDARDS as readonly Std[]).map((s) => (
             <button
               key={s}
               type="button"
