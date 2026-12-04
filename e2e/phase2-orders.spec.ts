@@ -129,6 +129,14 @@ test.describe.serial("job orders, slice A", () => {
     await expect(dlg(page).getByText(/^0 of \d+ selected$/)).toBeVisible();
     await dlg(page).getByRole("button", { name: "Presets" }).click();
     await expect(dlg(page).getByText(/^\d+ of \d+ selected$/)).not.toHaveText(/^0 of/);
+    // Clear selection (owner, Dec 3): a ghost button beside Presets, hidden while nothing is ticked
+    const clear = dlg(page).locator("#grp-clear");
+    await expect(clear).toHaveText(phone ? "Clear" : "Clear selection");
+    await clear.click();
+    await expect(dlg(page).getByText(/^0 of \d+ selected$/)).toBeVisible();
+    await expect(clear).toHaveCount(0);
+    await dlg(page).getByRole("button", { name: "Presets" }).click();
+    await expect(clear).toBeVisible();
     await dlg(page).locator("#grp-q").fill("SiO");
     await expect(dlg(page).getByText("SiO₂", { exact: true })).toBeVisible();
     await page.locator("#grp-done").click();

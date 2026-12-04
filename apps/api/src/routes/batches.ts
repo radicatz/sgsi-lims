@@ -17,7 +17,8 @@ const isUnique = (e: unknown) => typeof e === "object" && e !== null && (e as { 
 
 const ListQuery = z.object({
   // one or several statuses, comma separated ("created,preparation": the Preparation team's own queue)
-  q: z.string().trim().max(80).optional(), status: z.string().regex(/^[a-z_]+(,[a-z_]+)*$/).refine((s) => s.split(",").every((x) => (STAGES as readonly string[]).includes(x)), "Unknown status.").optional(), company: uuid.optional(), standard: z.enum(["ASTM", "ISO", "GBT"]).optional(), order: z.string().trim().max(40).optional(),
+  q: z.string().trim().max(80).optional(), status: z.string().regex(/^[a-z_]+(,[a-z_]+)*$/).refine((s) => s.split(",").every((x) => (STAGES as readonly string[]).includes(x)), "Unknown status.").optional(), company: uuid.optional(), standard: z.enum(STANDARDS).optional(), order: z.string().trim().max(40).optional(),
+  rapid: z.literal("1").optional(),                  // only the batches of Rapid job orders (Rapid_Drying_Plan.md 3.2)
   from: z.string().regex(DATE).optional(), to: z.string().regex(DATE).optional(), dueFrom: z.string().regex(DATE).optional(), dueTo: z.string().regex(DATE).optional(),
   sort: z.enum(["batch", "order", "standard", "samples", "status", "deadline", "roa"]).optional(), dir: z.enum(["asc", "desc"]).default("asc"),
   page: z.coerce.number().int().min(1).max(10000).default(1), size: z.coerce.number().int().min(1).max(100).default(25),
@@ -57,6 +58,7 @@ export async function batchRoutes(app: FastifyInstance) {
           or exists (select 1 from samples sq where sq.batch_id = b.id and (sq.client_ref ilike ${like} or sq.sample_no ilike ${like} or sq.sample_code ilike ${like})))` : tx``}
       ${f.company ? tx`and b.company_id = ${f.company}` : tx``}
       ${f.standard ? tx`and b.standard = ${f.standard}::standard_family` : tx``}
+      ${f.rapid ? tx`and j.rapid_drying` : tx``}
       ${f.order ? tx`and j.order_no = ${f.order}` : tx``}
       ${f.from ? tx`and b.batch_date >= ${f.from}` : tx``} ${f.to ? tx`and b.batch_date <= ${f.to}` : tx``}
       ${f.dueFrom ? tx`and b.deadline_on >= ${f.dueFrom}` : tx``} ${f.dueTo ? tx`and b.deadline_on <= ${f.dueTo}` : tx``}`;
@@ -69,7 +71,7 @@ export async function batchRoutes(app: FastifyInstance) {
       tx`select b.status::text as status, count(*)::int as n from batches b join job_orders j on j.id = b.job_order_id join companies c on c.id = b.company_id where ${common} group by b.status`,
       tx`select count(*)::int as n from batches b join job_orders j on j.id = b.job_order_id join companies c on c.id = b.company_id where ${common} ${f.status ? tx`and b.status = any(${f.status.split(",")}::batch_status[])` : tx``}`,
       tx`select b.id, b.batch_no, b.batch_date::text as batch_date, b.deadline_on::text as deadline_on, b.standard::text as standard, b.status::text as stored, ${shownStatus(tx)} as shown,
-          j.order_no, c.name as company_name, d.roa_no,
+          j.order_no, j.rapid_drying, c.name as company_name, d.roa_no,
           (select count(*)::int from samples s where s.batch_id = b.id) as in_batch,
           (select count(*)::int from samples s where s.batch_id = b.id and s.arrived_at is not null) as arrived, b.expected_at_confirm
          from batches b join job_orders j on j.id = b.job_order_id join companies c on c.id = b.company_id left join batch_documents d on d.batch_id = b.id
@@ -81,7 +83,7 @@ export async function batchRoutes(app: FastifyInstance) {
     return {
       total: tot!.n, page: f.page, size: f.size, counts: { all: Object.values(byStatus).reduce((a, b) => a + b, 0), ...byStatus },
       orders: orders.map((o) => ({ orderNo: o.order_no as string, company: o.company_name as string })),
-      items: rows.map((b) => ({ id: b.id, batchNo: b.batch_no, batchDate: b.batch_date, deadlineOn: b.deadline_on, standard: b.standard, status: b.shown, orderNo: b.order_no, company: b.company_name,
+      items: rows.map((b) => ({ id: b.id, batchNo: b.batch_no, batchDate: b.batch_date, deadlineOn: b.deadline_on, standard: b.standard, rapid: b.rapid_drying, status: b.shown, orderNo: b.order_no, company: b.company_name,
         arrived: b.arrived, expected: b.expected_at_confirm ?? b.in_batch, roaNo: b.roa_no,
         pastDue: !!b.deadline_on && b.deadline_on < today && b.stored !== "completed" })),
     };
@@ -219,7 +221,7 @@ export async function batchRoutes(app: FastifyInstance) {
     const out = await runAs(req, async (tx) => {
       const [b] = await tx`select b.id, b.batch_no, b.batch_date::text as batch_date, b.deadline_on::text as deadline_on, b.standard::text as standard, b.coc_no, b.priority, b.notes, b.branch_code,
           b.status::text as stored, ${shownStatus(tx)} as shown, b.created_at, b.reception_confirmed_at, b.prep_finished_at, b.analysis_started_at, b.analysis_finished_at, b.completed_at, b.expected_at_confirm,
-          cb.full_name as created_by, j.id as order_id, j.order_no, j.status::text as order_status, c.id as company_id, c.name as company_name, c.code as company_short,
+          cb.full_name as created_by, j.id as order_id, j.order_no, j.status::text as order_status, j.rapid_drying, c.id as company_id, c.name as company_name, c.code as company_short,
           (select min(arrived_at) from samples where batch_id = b.id) as first_arrived,
           d.roa_no, d.file_name as roa_file, d.size_bytes as roa_size, d.uploaded_at as roa_at, up.full_name as roa_by
          from batches b join job_orders j on j.id = b.job_order_id join companies c on c.id = b.company_id left join profiles cb on cb.id = b.created_by
@@ -236,7 +238,7 @@ export async function batchRoutes(app: FastifyInstance) {
     if (!out) return fail(reply, 404, "not_found", "This batch was not found.");
     const { b, n } = out;
     return {
-      id: b.id, batchNo: b.batch_no, status: b.shown, stored: b.stored, batchDate: b.batch_date, deadlineOn: b.deadline_on, standard: b.standard, cocNo: b.coc_no, priority: b.priority, notes: b.notes, branch: b.branch_code,
+      id: b.id, batchNo: b.batch_no, status: b.shown, stored: b.stored, batchDate: b.batch_date, deadlineOn: b.deadline_on, standard: b.standard, rapid: b.rapid_drying, cocNo: b.coc_no, priority: b.priority, notes: b.notes, branch: b.branch_code,
       order: { id: b.order_id, orderNo: b.order_no, status: b.order_status }, company: { id: b.company_id, name: b.company_name, short: b.company_short },
       counts: { inBatch: n.in_batch, arrived: n.arrived, received: n.received, held: n.held, expected: b.expected_at_confirm ?? n.in_batch },
       returned: out.returned.map((x) => x.client_ref as string),

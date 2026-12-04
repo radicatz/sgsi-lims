@@ -199,7 +199,7 @@ export function Services({ editable: wide }: { editable: boolean }) {
                   <b className="t-sm w6">{s.name}</b>
                   <span className="t-sm c-sec">
                     {plural(s.parameterCount, "parameter")},{" "}
-                    {plural(s.turnaroundDays, "day")}, v{s.version}
+                    {plural(s.turnaroundDays, "working day")}, v{s.version}
                   </span>
                 </span>
                 <span className="row g8">
@@ -238,7 +238,7 @@ export function Services({ editable: wide }: { editable: boolean }) {
                 h: "Turnaround",
                 render: (s) => (
                   <span className="t-sm c-sec">
-                    {plural(s.turnaroundDays, "day")}
+                    {plural(s.turnaroundDays, "working day")}
                   </span>
                 ),
               },
@@ -392,7 +392,7 @@ function ServiceForm({
         />
         <TextField
           id="svc-days"
-          label="Turnaround target (days)"
+          label="Turnaround target (working days, Mon to Fri)"
           type="number"
           value={f.days}
           onChange={(t) => setF({ ...f, days: t })}
@@ -486,9 +486,7 @@ const cite = (m: Method) =>
     ? `${m.methodCode}-${m.edition.slice(2)}`
     : m.family === "ISO"
       ? `ISO ${m.methodCode}:${m.edition}`
-      : m.family === "RAPID"
-        ? `${m.methodCode}-${m.edition.slice(2)}` // the lab's own citation, for example ASTM D3302-22
-        : `GB/T ${m.methodCode}-${m.edition}`;
+      : `GB/T ${m.methodCode}-${m.edition}`;
 
 /* FigCraft *-14-Configuration-04-Methods_and_standards-01-Matrix: one card with the count, Add method and the note, then
    Parameter, ASTM, ISO and GB/T, 10 rows a page (a cell opens its method). The phone shows a block per parameter with the three

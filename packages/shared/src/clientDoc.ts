@@ -1,4 +1,4 @@
-// The document the lab issues to clients, and the four standards (CoA_Off_and_Rapid_Plan.md, Dec 3, 2026).
+// The document the lab issues to clients (CoA_Off_and_Rapid_Plan.md, Dec 3, 2026), and the three standards.
 //
 // SGSI may not publish a Certificate of Analysis yet, so by default the same flow (draft, sign, publish, send, revise, void) issues a
 // Report of Analysis with no certificate wording. One setting, `client_document`, switches back to the CoA once SGSI qualifies.
@@ -40,8 +40,9 @@ export const clientDocNumber = (w: DocWords, orderNo: string, revision: number) 
 export const issuedDocAbbr = (no: string | null | undefined, w: DocWords): string => (no?.startsWith("CoA-") ? "CoA" : no?.startsWith("RPT-") ? "Report" : w.Abbr);
 
 /* ---------- standards ---------- */
-/** The standards a job order can follow. RAPID is the lab's quick analysis (SGSI team, answer C1, Dec 3, 2026): its methods are the lab's own. */
-export const STANDARDS = ["ASTM", "ISO", "GBT", "RAPID"] as const;
+/** The standards a job order can follow. Rapid is not one of them: it is a drying option on the job order (SGSI team, follow-up C1,
+ *  Dec 4, 2026; Rapid_Drying_Plan.md, spec D-54), and a Rapid job order is calculated by the standard it chose. */
+export const STANDARDS = ["ASTM", "ISO", "GBT"] as const;
 export type StandardCode = (typeof STANDARDS)[number];
-export const STANDARD_LABEL: Record<StandardCode, string> = { ASTM: "ASTM", ISO: "ISO", GBT: "GB/T", RAPID: "Rapid" };
+export const STANDARD_LABEL: Record<StandardCode, string> = { ASTM: "ASTM", ISO: "ISO", GBT: "GB/T" };
 export const standardLabel = (s: string) => STANDARD_LABEL[s as StandardCode] ?? s;

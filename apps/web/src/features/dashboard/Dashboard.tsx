@@ -126,6 +126,8 @@ const PIE = [
   "var(--status-st-created)",
 ];
 const at = (d: string) => new Date(`${d}T00:00:00`);
+// per-day labels read "21 Nov" (owner, Dec 4); fixed names, since en-GB writes September as "Sept"
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const dShort = (d: string) =>
   at(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const dWeek = (d: string) =>
@@ -316,12 +318,12 @@ function QueuesCard({
   );
 }
 
-/** How many daily columns fit: each needs 32 px plus the 6 px gap; when 14 do not fit the chart shows the latest days that do (owner, Nov 25). */
+/** How many daily columns fit: each needs 40 px (the "21 Nov" label, Dec 4) plus the 6 px gap; when 14 do not fit the chart shows the latest days that do (owner, Nov 25). */
 function useFit(max: number) {
   const ref = useRef<HTMLDivElement>(null), [n, setN] = useState(max);
   useEffect(() => {
     const el = ref.current; if (!el) return;
-    const f = () => setN(Math.max(1, Math.min(max, Math.floor((el.clientWidth + 6) / 38))));
+    const f = () => setN(Math.max(1, Math.min(max, Math.floor((el.clientWidth + 6) / 46))));
     f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect();
   });
   return [ref, n] as const;
@@ -668,7 +670,7 @@ export function DashboardPage() {
                     <span className="bar-col">
                       <i style={{ height: `${(x.n / maxDay) * 100}%` }} />
                     </span>
-                    <small>{Number(x.d.slice(8))}</small>
+                    <small>{`${Number(x.d.slice(8))} ${MON[Number(x.d.slice(5, 7)) - 1]}`}</small>
                   </span>
                 ))}
               </div>
@@ -678,7 +680,7 @@ export function DashboardPage() {
               title="Turnaround by company"
               actions={
                 tn?.target ? (
-                  <span className="t-cap c-mut">Target {tn.target} days</span>
+                  <span className="t-cap c-mut">Target {tn.target} working days</span>
                 ) : undefined
               }
             >

@@ -212,6 +212,11 @@ Items 1 to 3 are needed before slice C can finish; 4 to 7 before go-live. Items 
 6. **The Phase 4 gate answers** G2, G5, G6, G7, G8, and the signature and stamp images (G4).
 7. **The Privacy wording** confirmed, and **who in the lab** does UAT and attends training.
 
+**Status Dec 4, 2026** (`Pertanyaan_untuk_Tim_SGSI.md`):
+- Items 1 to 3, 5 and 6 are answered.
+- Item 4: there are no master lists (the lab starts empty), the methods are the app's own, and the staff list has four people plus placeholders (`Rapid_Drying_Plan.md` s7).
+- Item 7: the Privacy draft is used but not confirmed. The lab removed the UAT and go-live questions (section H) from the list; the owner arranges those directly.
+
 ## 9 · Order of work
 
 1. **Slice A:** frames for Export (three sizes), then the list exports, then the RoA files. Tests as in 3.3.

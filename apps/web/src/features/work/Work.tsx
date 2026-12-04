@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "../../app/api";
 import { useBreakpoint, useDoc } from "../../app/session";
-import { Avatar, Badge, Button, Card, Check, Dialog, Empty, Icon, PageHead, Search, Select, Table, Tabs, cx, toast, type Col, todayLabel } from "../../components";
+import { Avatar, Badge, Button, Card, Check, Dialog, Empty, Icon, PageHead, Search, Select, Table, Tabs, Tag, cx, toast, type Col, todayLabel } from "../../components";
 import { STATUS_LABEL, STATUS_TONE } from "../batches/shared";
 
 export interface WorkData {
@@ -17,6 +17,8 @@ export interface WorkData {
 interface QueueRow {
   id: string; since: string | null; number: string; numberSub: string | null; orderNo: string; company: string; samples: string | null;
   status: string | null; deadline: string | null; note: string | null; link: string;
+  /** the batch's job order asks for Rapid drying (Rapid_Drying_Plan.md 3.2) */
+  rapid?: boolean;
 }
 interface QueueData { id: string; label: string; action: string; today: string; total: number; bulk: boolean; rows: QueueRow[] }
 
@@ -192,7 +194,7 @@ export function QueuePage() {
   const cols: Array<Col<QueueRow> | false> = [
     !!d?.bulk && { h: "", w: 40, render: (r) => <span onClick={(e) => e.stopPropagation()}><Check on={picked.includes(r.id)} onChange={() => toggle(r.id)} label="" id={`wk-pick-${r.id}`} /></span> },
     { h: "Waiting", fit: true, render: (r) => <span className={cx("row g6 t-sm", isLate(r) && "c-err")}>{isLate(r) && <Icon n="warning" />}{waiting(r.since)}</span> },
-    { h: d?.id === "awaiting" || d?.id === "coa-generate" ? "Job order" : d?.id === "coa-send" ? w.Abbr : "Batch", fit: true, render: (r) => <span className="col" style={{ gap: 0 }}><b className="t-data-b c-head">{r.number}</b>{r.numberSub && <span className="t-cap c-sec">{dShort(r.numberSub)}</span>}</span> },
+    { h: d?.id === "awaiting" || d?.id === "coa-generate" ? "Job order" : d?.id === "coa-send" ? w.Abbr : "Batch", fit: true, render: (r) => <span className="col" style={{ gap: 0 }}><span className="row g6" style={{ flexWrap: "nowrap" }}><b className="t-data-b c-head">{r.number}</b>{r.rapid && <Tag label="Rapid" tone="blue" />}</span>{r.numberSub && <span className="t-cap c-sec">{dShort(r.numberSub)}</span>}</span> },
     desk && d?.id !== "awaiting" && d?.id !== "coa-generate" && { h: "Job order", fit: true, render: (r) => <span className="t-data c-act">{r.orderNo}</span> },
     { h: "Client", fill: true, render: (r) => <span className="t-sm">{r.company}</span> },
     desk && d?.id !== "coa-send" && { h: d?.id === "coa-generate" ? "Batches" : "Samples", fit: true, render: (r) => <span className="t-sm">{r.samples ?? ""}</span> },
@@ -225,7 +227,7 @@ export function QueuePage() {
               <span className="row g10" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>
                 {d?.bulk && <span onClick={(e) => e.stopPropagation()} style={{ paddingTop: 2 }}><Check on={picked.includes(r.id)} onChange={() => toggle(r.id)} label="" id={`wk-pick-${r.id}`} /></span>}
                 <span className="col grow" style={{ gap: 0, minWidth: 0 }}>
-                  <b className="t-data-b c-head">{r.number}</b>
+                  <span className="row g6" style={{ flexWrap: "nowrap" }}><b className="t-data-b c-head">{r.number}</b>{r.rapid && <Tag label="Rapid" tone="blue" />}</span>
                   <span className="t-cap c-mut">{d?.id === "coa-send" ? `Published ${dDayMonth(r.since)}` : r.numberSub ? dDayMonth(r.numberSub) : ""}</span>
                 </span>
                 {d?.id !== "coa-send" && statusBadge(r)}

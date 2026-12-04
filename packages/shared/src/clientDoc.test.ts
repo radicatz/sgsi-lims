@@ -1,8 +1,9 @@
-// The client document's names and number, and the Rapid standard (CoA_Off_and_Rapid_Plan.md, Dec 3, 2026).
+// The client document's names and number (CoA_Off_and_Rapid_Plan.md, Dec 3, 2026), and the three standards (Rapid_Drying_Plan.md, Dec 4).
 import { describe, expect, it } from "vitest";
 import { CLIENT_DOC_DEFAULT, STANDARDS, clientDocNumber, docWords, issuedDocAbbr, standardLabel } from "./clientDoc";
 import { methodLabel } from "./certificate";
 import { netCalorific } from "./calc";
+import { canRapid, withRapid, withoutPrep } from "./rapid";
 
 describe("the client document", () => {
   it("is a Report of Analysis when the setting is missing, with no certificate wording", () => {
@@ -30,19 +31,40 @@ describe("the client document", () => {
   });
 });
 
-describe("the Rapid standard", () => {
-  it("is the fourth standard, labelled Rapid", () => {
-    expect(STANDARDS).toEqual(["ASTM", "ISO", "GBT", "RAPID"]);
-    expect(standardLabel("RAPID")).toBe("Rapid");
+describe("the standards", () => {
+  it("are ASTM, ISO and GB/T; Rapid is not a standard (spec D-54)", () => {
+    expect(STANDARDS).toEqual(["ASTM", "ISO", "GBT"]);
     expect(standardLabel("GBT")).toBe("GB/T");
+    expect(standardLabel("RAPID")).toBe("RAPID");   // an unknown code prints as it is
   });
-  it("prints the lab's method citation marked as rapid", () => {
-    expect(methodLabel("RAPID", "ASTM D3302", "2022")).toBe("ASTM D3302-22 (rapid)");
-    expect(methodLabel("RAPID", "ASTM D7582", "2024")).toBe("ASTM D7582-24 (rapid)");
+  it("print their method citations", () => {
+    expect(methodLabel("ASTM", "D3302", "2022")).toBe("ASTM D3302-22");
+    expect(methodLabel("ISO", "589", "2008")).toBe("ISO 589:2008");
+    expect(methodLabel("GBT", "211", "2017")).toBe("GB/T 211-2017");
   });
-  it("works out Net CV with the ASTM formula until the lab names another (decision P-2)", () => {
+  it("each keep their own Net CV formula", () => {
     const args = ["5914", "29.60", "12.32", "4.50"] as const;
-    expect(netCalorific(...args, "RAPID")).toBe(netCalorific(...args, "ASTM"));
-    expect(netCalorific(...args, "RAPID")).not.toBe(netCalorific(...args, "ISO"));
+    const [astm, iso, gbt] = [netCalorific(...args, "ASTM"), netCalorific(...args, "ISO"), netCalorific(...args, "GBT")];
+    expect(astm).not.toBe(iso);
+    // GB/T 213 differs from ISO 1928 only by 0.05 × TM J/g, under 1 kcal/kg here
+    expect(Math.abs(Number(gbt) - Number(iso))).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("Rapid drying (Rapid_Drying_Plan.md RD-2)", () => {
+  const PREP = "p-prep";
+  it("needs Sample preparation", () => {
+    expect(canRapid(["p-tm", PREP], PREP)).toBe(true);
+    expect(canRapid(["p-tm"], PREP)).toBe(false);
+  });
+  it("selects Sample preparation when turned on", () => {
+    expect(withRapid(["p-tm"], PREP)).toEqual(["p-tm", PREP]);
+    expect(withRapid([PREP, "p-tm"], PREP)).toEqual([PREP, "p-tm"]);
+    expect(withRapid(["p-tm"], undefined)).toEqual(["p-tm"]);
+  });
+  it("turns off when Sample preparation goes", () => {
+    expect(withoutPrep(["p-tm"], PREP, true)).toBe(false);
+    expect(withoutPrep(["p-tm", PREP], PREP, true)).toBe(true);
+    expect(withoutPrep(["p-tm", PREP], PREP, false)).toBe(false);
   });
 });

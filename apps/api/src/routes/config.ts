@@ -51,7 +51,8 @@ type SettingKey = keyof typeof SETTINGS;
 export const SETTING_DEFAULTS: Record<SettingKey, Record<string, unknown>> = {
   security: { lock_after_attempts: 5, lock_minutes: 15, idle_sign_out_minutes: 30, warn_before_seconds: 60, min_password_length: 10, require_letter_and_number: true,
     require_special_character: false, forbid_email_in_password: true, reset_link_minutes: 60, invite_days: 7 },
-  laboratory: { name: "PT Sentra Geo Survey Indonesia", address: "Jl. Rapak Indah No. 120, Loa Bakung, Sungai Kunjang, Samarinda, Kalimantan Timur 75243, Indonesia", accreditation: "LP-1234-IDN", place_of_issue: "Samarinda", branches: [{ code: "RI", name: "Rapak Indah" }] },
+  // accreditation empty: SGSI holds no KAN number yet (SGSI team, Dec 4, 2026), and the letterhead leaves the line out
+  laboratory: { name: "PT Sentra Geo Survey Indonesia", address: "Jl. Rapak Indah No. 120, Loa Bakung, Sungai Kunjang, Samarinda, Kalimantan Timur 75243, Indonesia", accreditation: "", place_of_issue: "Samarinda", branches: [{ code: "RI", name: "Rapak Indah" }] },
   numbering: { job_order: "JO-{YYYY}-{NNNN}", batch: "B-{YYYY}-{NNNN}", sample_id: "SG.{YYMMDD}.{CCC}.{BB}.{NNN}", sample_code: "{CCC}.{BB}.{NNN}.{LOT}", coa: "CoA-{job_order}-{revision}", sample_no_width: 3 },
   client_document: { ...CLIENT_DOC_DEFAULT },
 };

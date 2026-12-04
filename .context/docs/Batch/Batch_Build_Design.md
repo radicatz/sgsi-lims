@@ -238,7 +238,7 @@ N7 and N8 come from a timer in the API that runs every 15 minutes. It sends each
 ## 9 · Labels and photos
 
 **Labels:**
-- The printer model is not known yet (request item 7), so a label is a page of the browser's print dialog, sized 50 × 30 mm (`@page`). It shows the Sample ID, the sample code, a Code 128 barcode of the Sample ID, the job order number, the date received and the company's short name.
+- A label is a page of the browser's print dialog, so any printer whose driver is installed on the computer works. It shows the Sample ID, the sample code, a Code 128 barcode of the Sample ID, the job order number, the date received and the company's short name. **Size since Dec 4, 2026: 75 × 32 mm** (`@page`; SGSI answer D5 "32 x 75 mm", read as the long side along the barcode), with "RAPID" beside the company for a Rapid job order (`../Project/Rapid_Drying_Plan.md`, D-54). It was 50 × 30 mm before.
 - The barcode is drawn by a small encoder in `packages/shared`, with no new dependency.
 - Pressing **Print** marks the rows Printed and counts the print. A reprint asks for a reason and goes into the batch log.
 - The batch number is not on the label (spec 6.1), so editing the number no longer needs a reprint warning.

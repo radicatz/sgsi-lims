@@ -76,6 +76,8 @@ Switching the CoA off therefore leaves every job order stuck at In progress, unl
 
 ## 3 · The Rapid standard
 
+> **Replaced Dec 4, 2026.** The SGSI team then said Rapid is a faster drying process, not a standard. It is now a Rapid option on the job order, and the Rapid standard below has been removed: `Rapid_Drying_Plan.md`, spec D-54. This section is kept as history.
+
 ### 3.1 What "Rapid" is
 
 "Rapid" is not a standards body like ASTM, ISO or GB/T. In coal labs, **rapid analysis** means a quick analysis with fewer parameters, results within hours, and the lab's instrumental methods, with a full analysis by a referee standard afterwards when needed.
@@ -144,7 +146,7 @@ The owner took every recommendation, so the defaults in sections 2.3, 3.4 and 4 
 - Numbers start `RPT-`, and the printed title and terms come from the setting.
 - About 60 screen texts and 20 API texts follow the setting.
 
-**Rapid (D-53).**
+**Rapid (D-53, replaced by D-54 on Dec 4; see `Rapid_Drying_Plan.md`).**
 - Migration `20261203000100` adds `RAPID`. `20261203000200` adds the Rapid methods, the "Rapid analysis" service, the setting row and wording that fits either document. Both are applied on the local self-hosted stack. **The owner runs both on the cloud project, in that order.**
 - Rapid shows on the job order form, Add batch, the batch list filter, advanced search, the report's method column, Net CV and Configuration > Methods, which now has four columns.
 

@@ -35,9 +35,7 @@ export const printName = (p: CertParam): string => {
 };
 /** "ASTM D3175-20", "ISO 1171:2010", "GB/T 212-2008" */
 export const methodLabel = (family: string, code: string, edition: string): string =>
-  family === "ASTM" ? `ASTM ${code}-${edition.slice(-2)}` : family === "ISO" ? `ISO ${code}:${edition}`
-    // Rapid: the code is the lab's full citation ("ASTM D3302", later perhaps "ASTM D7582" for TGA), marked as the quick analysis
-    : family === "RAPID" ? `${code}-${edition.slice(-2)} (rapid)` : `GB/T ${code}-${edition}`;
+  family === "ASTM" ? `ASTM ${code}-${edition.slice(-2)}` : family === "ISO" ? `ISO ${code}:${edition}` : `GB/T ${code}-${edition}`;
 
 const num = (s: string | null | undefined): number | null => (s == null || s === "" ? null : Number.isFinite(Number(s)) ? Number(s) : null);
 const sub = (...xs: Array<string | null>): string | null => {   // 100 − x1 − x2 …, from the rounded printed values

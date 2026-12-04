@@ -60,6 +60,7 @@ export function PrintLabelsDialog({
     orderNo: b.order.orderNo,
     receivedOn: dLong(r.arrivedAt),
     company: b.company.short,
+    rapid: b.rapid,
   });
   const first = chosen[0];
   const refs = chosen.map((r) => r.clientRef);
@@ -73,6 +74,7 @@ export function PrintLabelsDialog({
           orderNo: string;
           receivedOn: string;
           company: string;
+          rapid: boolean;
         }>;
       }>(`/batches/${b.batchNo}/labels`, {
         method: "POST",
@@ -148,7 +150,7 @@ export function PrintLabelsDialog({
         onChange={() => undefined}
         options={[["browser", "Choose in the print window"]]}
         disabled
-        help="The printer model is not set yet, so the browser's print window opens."
+        help="Labels are 75 × 32 mm. The print window lists every printer installed on this computer."
       />
       <TextField
         id="pl-copies"

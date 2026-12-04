@@ -87,4 +87,24 @@ test.describe("work and dashboard", () => {
     await expect(page.locator("#kpi-progress")).toBeVisible({ timeout: 40_000 });
     await expect(page.locator("#db-queues")).toHaveCount(0);        // no queues, and no My work in the sidebar
   });
+
+  test("DB3 (owner, Dec 4): a workflow or job order bar opens its list filtered; per-day labels carry the month; Job orders fills its card", async ({ page }, info) => {
+    const phone = info.project.name === "phone";
+    await signIn(page, "maya@sgsi.co.id");
+    await page.goto("/");
+    await expect(page.locator("#db-workflow")).toBeVisible({ timeout: 40_000 });
+    await expect(page.locator("#db-perday small").first()).toHaveText(/^\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/);
+    if (!phone) {                                                    // side by side with Batch workflow: the same height
+      const [wf, od] = await Promise.all([page.locator("#db-workflow").boundingBox(), page.locator("#db-orders").boundingBox()]);
+      expect(Math.abs(wf!.height - od!.height)).toBeLessThan(4);
+    }
+    await page.locator("#wf-preparation").click();
+    await expect(page).toHaveURL(/\/batches\?status=preparation$/);
+    await expect(page.locator("#bl-chip-preparation")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#bl-chip-analysis")).toHaveAttribute("aria-pressed", "false");
+    await page.goto("/");
+    await page.locator("#od-in_progress").click();
+    await expect(page).toHaveURL(/\/orders\?status=in_progress$/);
+    await expect(page.getByRole("button", { name: /^In progress/, pressed: true })).toBeVisible();
+  });
 });

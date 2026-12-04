@@ -84,7 +84,7 @@ const SECTIONS: Section[] = [
     id: "methods",
     group: "LAB DATA",
     title: "Methods and standards",
-    text: "ASTM, ISO, GB/T and Rapid methods with editions",
+    text: "ASTM, ISO and GB/T methods with editions",
     count: "methods",
   },
   {

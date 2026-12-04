@@ -6,3 +6,5 @@ export * from "./code128";
 export * from "./certificate";
 export * from "./roa";
 export * from "./clientDoc";
+export * from "./rapid";
+export * from "./workdays";

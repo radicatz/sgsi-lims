@@ -60,7 +60,7 @@ const extOf = (name: string) => (name.match(/\.([A-Za-z0-9]{1,5})$/)?.[1] ?? "")
 /* ================= history ================= */
 const STATUS_WORD: Record<string, string> = { draft: "Draft", awaiting_samples: "Awaiting samples", in_progress: "In progress", reported: "Reported", delivered: "Delivered", closed: "Closed", cancelled: "Cancelled" };
 const JO_FIELDS: Record<string, string> = {
-  order_no: "Number", company_id: "Company", contact_id: "Contact", client_reference: "Client reference", service_id: "Service", standards: "Standard", preparation: "Preparation",
+  order_no: "Number", company_id: "Company", contact_id: "Contact", client_reference: "Client reference", service_id: "Service", standards: "Standard", preparation: "Preparation", rapid_drying: "Rapid",
   expected_samples: "Expected samples", sample_type: "Sample type", due_on: "Due date", priority: "Priority", signatory_name: "Signatory", signatory_title: "Signatory title",
   notes: "Notes", status: "Status", cancel_reason: "Cancel reason",
 };

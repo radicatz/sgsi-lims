@@ -2,7 +2,7 @@
 // 25 rows a page from the server, cards on the phone. The list opens filtered to the person's own queue (plan 13.1 L3). A row opens the batch page on the
 // tab that matches its status. Add batch asks for the job order first.
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../app/api";
 import { useBreakpoint, useSession } from "../../app/session";
@@ -75,8 +75,12 @@ export function Batches() {
     nav = useNavigate();
   const can = (p: string) => !!me?.permissions.includes(p);
   // the person's own queue: Preparation starts on Created and Preparation, the Analyst on Prep finished and Analysis
+  // a link with ?status= (the Dashboard's Batch workflow bars) opens on that status instead
+  const [sp] = useSearchParams();
   const [sel, setSel] = useState<Stage[]>(() =>
-    me?.roles.includes("prep")
+    sp.get("status")
+      ? (sp.get("status")!.split(",").filter((x) => (STAGES as readonly string[]).includes(x)) as Stage[])
+      : me?.roles.includes("prep")
       ? ["created", "preparation"]
       : me?.roles.includes("analyst")
         ? ["prep_finished", "analysis"]
@@ -87,6 +91,7 @@ export function Batches() {
     [company, setCompany] = useState(""),
     [due, setDue] = useState(""),
     [page, setPage] = useState(1);
+  const [rapid, setRapid] = useState(""); // "1": only the batches of Rapid job orders (Rapid_Drying_Plan.md 3.2)
   const [std, setStd] = useState(""),
     [order, setOrder] = useState(""),
     [from, setFrom] = useState(""),
@@ -103,7 +108,7 @@ export function Batches() {
   }, [q]);
   useEffect(
     () => setPage(1),
-    [dq, sel, company, due, std, order, from, to, dFrom, dTo, sort],
+    [dq, sel, company, due, std, rapid, order, from, to, dFrom, dTo, sort],
   );
   const companies = useCompanyOptions("All companies");
   const range = dueRange(due);
@@ -114,6 +119,7 @@ export function Batches() {
     ...(sel.length ? { status: sel.join(",") } : {}),
     ...(company ? { company } : {}),
     ...(std ? { standard: std } : {}),
+    ...(rapid ? { rapid } : {}),
     ...(order ? { order } : {}),
     ...(from ? { from } : {}),
     ...(to ? { to } : {}),
@@ -142,6 +148,7 @@ export function Batches() {
     company ||
     due ||
     std ||
+    rapid ||
     order ||
     from ||
     to ||
@@ -154,6 +161,7 @@ export function Batches() {
     setCompany("");
     setDue("");
     setStd("");
+    setRapid("");
     setOrder("");
     setFrom("");
     setTo("");
@@ -173,7 +181,11 @@ export function Batches() {
       render: (b) => (
         <span className="col" style={{ gap: 0 }}>
           <b className="t-data-b c-head">{b.batchNo}</b>
-          <span className="t-cap c-mut">{dShort(b.batchDate)}</span>
+          <span className="row g6 t-cap c-mut">
+            {dShort(b.batchDate)}
+            {/* the Standard column (with the tag) is desktop only */}
+            {!desk && b.rapid && <Tag label="Rapid" tone="blue" />}
+          </span>
         </span>
       ),
     },
@@ -191,7 +203,12 @@ export function Batches() {
       h: "Standard",
       sort: () => 0,
       fit: true,
-      render: (b) => <Tag label={STD_LABEL[b.standard]} />,
+      render: (b) => (
+        <span className="row g4" style={{ flexWrap: "nowrap" }}>
+          <Tag label={STD_LABEL[b.standard]} />
+          {b.rapid && <Tag label="Rapid" tone="blue" />}
+        </span>
+      ),
     },
     desk && {
       h: "Samples",
@@ -363,7 +380,10 @@ export function Batches() {
             >
               <div className="row between" style={{ alignItems: "flex-start" }}>
                 <span className="col" style={{ gap: 0 }}>
-                  <b className="t-data-b c-head">{b.batchNo}</b>
+                  <span className="row g6">
+                    <b className="t-data-b c-head">{b.batchNo}</b>
+                    {b.rapid && <Tag label="Rapid" tone="blue" />}
+                  </span>
                   <span className="t-cap c-mut">{dShort(b.batchDate)}</span>
                 </span>
                 <Badge
@@ -485,6 +505,16 @@ export function Batches() {
               options={[
                 ["", "All standards"],
                 ...STANDARDS.map((s) => [s, STANDARD_LABEL[s]] as [string, string]),
+              ]}
+            />
+            <Select
+              id="bl-rapid"
+              label="Rapid"
+              value={rapid}
+              onChange={setRapid}
+              options={[
+                ["", "All batches"],
+                ["1", "Rapid only"],
               ]}
             />
             <Select

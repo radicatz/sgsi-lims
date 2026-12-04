@@ -288,7 +288,7 @@ export async function batchReceptionRoutes(app: FastifyInstance) {
       const b = await loadBatch(tx, req.params.no, true);
       if (!b) return { code: 404, key: "not_found", text: "This batch was not found." };
       const ids = [...new Set(req.body.sampleIds)];
-      const rows = await tx`select s.id, s.client_ref, s.sample_no, s.sample_code, s.arrived_at, s.label_status, j.order_no from samples s join job_orders j on j.id = s.job_order_id
+      const rows = await tx`select s.id, s.client_ref, s.sample_no, s.sample_code, s.arrived_at, s.label_status, j.order_no, j.rapid_drying from samples s join job_orders j on j.id = s.job_order_id
         where s.batch_id = ${b.id} and s.id = any(${ids}::uuid[]) order by s.row_no for update of s`;
       if (rows.length !== ids.length) return { code: 404, key: "not_found", text: "A chosen sample is not in the batch." };
       const noId = rows.find((x) => !x.sample_no);
@@ -297,7 +297,8 @@ export async function batchReceptionRoutes(app: FastifyInstance) {
       if (again.length && req.body.reason.length < 3) return { code: 422, key: "invalid", text: "Say why the label is printed again.", field: "reason" };
       await tx`update samples set label_status = 'printed', label_print_count = label_print_count + 1, attributes = attributes || ${tx.json({ labelPrintedAt: new Date().toISOString() } as never)} where id = any(${ids}::uuid[])`;
       await logStep(tx, b.id, b.status, b.status, again.length ? "Labels printed again" : "Labels printed", `${rows.length} label${rows.length === 1 ? "" : "s"}${again.length ? `: ${req.body.reason}` : ""}`, uid(req));
-      return { ok: true as const, labels: rows.map((x) => ({ id: x.id, sampleNo: x.sample_no as string, sampleCode: x.sample_code as string, orderNo: x.order_no as string, receivedOn: new Date(x.arrived_at as Date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Makassar" }), company: b.company_short as string })) };
+      return { ok: true as const, labels: rows.map((x) => ({ id: x.id, sampleNo: x.sample_no as string, sampleCode: x.sample_code as string, orderNo: x.order_no as string, receivedOn: new Date(x.arrived_at as Date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Makassar" }), company: b.company_short as string,
+        rapid: !!x.rapid_drying })) };   // "RAPID" on the label for the Preparation team (Rapid_Drying_Plan.md RD-7)
     });
     if ("code" in res) { const e = res as { code: number; key: string; text: string; field?: string }; return fail(reply, e.code, e.key, e.text, e.field); }
     return res;

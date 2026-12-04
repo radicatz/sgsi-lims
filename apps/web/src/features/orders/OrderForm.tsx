@@ -14,6 +14,7 @@ import {
   Icon,
   Search,
   Select,
+  Switch,
   TextArea,
   TextField,
   cx,
@@ -37,7 +38,7 @@ import {
   type OrderDetail,
   type Std,
 } from "./shared";
-import { STANDARDS } from "@sgsi/shared";
+import { STANDARDS, addWorkingDays, withRapid, withoutPrep } from "@sgsi/shared";
 import { useDoc } from "../../app/session";
 
 interface Form {
@@ -46,6 +47,8 @@ interface Form {
   contactId: string;
   clientReference: string;
   standards: Std[];
+  /** Rapid drying (Rapid_Drying_Plan.md 3.3): off by default; needs Sample preparation */
+  rapid: boolean;
   serviceId: string | null;
   paramIds: string[];
   groupItemIds: string[];
@@ -65,6 +68,7 @@ const ERROR_FIELDS = [
   "expectedSamples",
   "dueOn",
   "standards",
+  "rapidDrying",
 ] as const;
 type Errors = Partial<Record<(typeof ERROR_FIELDS)[number], string>>;
 
@@ -76,6 +80,7 @@ function initial(cat: Catalogue, d: OrderDetail | null): Form {
       contactId: d.contact?.id ?? "",
       clientReference: d.clientReference ?? "",
       standards: d.standards,
+      rapid: d.rapidDrying,
       serviceId: d.service?.id ?? null,
       paramIds: d.parameters.map((p) => p.id),
       groupItemIds: d.groupItems.map((i) => i.id),
@@ -97,6 +102,7 @@ function initial(cat: Catalogue, d: OrderDetail | null): Form {
     contactId: "",
     clientReference: "",
     standards: ["ASTM"],
+    rapid: false,
     serviceId: svc?.id ?? null,
     paramIds: [
       ...new Set([...(prep ? [prep.id] : []), ...(svc?.parameterIds ?? [])]),
@@ -104,7 +110,8 @@ function initial(cat: Catalogue, d: OrderDetail | null): Form {
     groupItemIds: [],
     expected: "",
     sampleType: cat.sampleTypes[0] ?? "",
-    dueOn: todayIso(svc?.turnaroundDays ?? 5),
+    // the service's turnaround in working days, Monday to Friday (SGSI answer C7: Basic 3, Full analysis 7)
+    dueOn: addWorkingDays(todayIso(), svc?.turnaroundDays ?? 5),
     priority: "Standard",
     signatoryId: mgr?.id ?? null,
     signatoryName: mgr?.name ?? "",
@@ -548,6 +555,11 @@ function GroupChecklist({
       onClose={onClose}
       footer={
         <>
+          {picked.length > 0 && (
+            <Button type="ghost" id="grp-clear" onClick={() => onChange([])}>
+              {phone ? "Clear" : "Clear selection"}
+            </Button>
+          )}
           <Button
             onClick={() =>
               onChange(items.filter((i) => i.preset).map((i) => i.id))
@@ -668,6 +680,13 @@ function Pills({
           {form.paramIds.length} selected
         </span>
       </div>
+      {/* the search sits above Quick select, without a label (owner, Dec 4, 2026); its placeholder names it for screen readers */}
+      <Search
+        id="jo-pq"
+        value={q}
+        onChange={setQ}
+        placeholder="Search parameters…"
+      />
       <div className="row g4 wrap" style={{ alignItems: "center" }}>
         <span className="t-sm c-mut" style={{ marginRight: 4 }}>
           Quick select
@@ -686,13 +705,6 @@ function Pills({
           Clear
         </Button>
       </div>
-      <Search
-        id="jo-pq"
-        label="Search"
-        value={q}
-        onChange={setQ}
-        placeholder="Search parameters…"
-      />
       <div className="col g8">
         {groups.map(([cat2, list]) => (
           <div key={cat2} className={cx("prow-pills", phone && "stack")}>
@@ -826,11 +838,20 @@ function FormBody({
     [summary, setSummary] = useState(""),
     [step, setStep] = useState<1 | 2>(1),
     [files, setFiles] = useState<File[]>([]);
+  const prepId = cat.parameters.find((p) => p.code === "PREP")?.id;
   const set = (p: Partial<Form>) => {
-    setF((x) => ({ ...x, ...p }));
+    setF((x) => {
+      const n = { ...x, ...p };
+      // Rapid needs Sample preparation: removing it (a pill, a quick select, Clear) turns Rapid off (decision RD-2)
+      if (p.paramIds) n.rapid = withoutPrep(n.paramIds, prepId, n.rapid);
+      return n;
+    });
     setErrs({});
     setSummary("");
   };
+  // turning Rapid on also selects Sample preparation; turning it off leaves the parameters as they are
+  const toggleRapid = () =>
+    set(f.rapid ? { rapid: false } : { rapid: true, paramIds: withRapid(f.paramIds, prepId) });
   const company = cat.companies.find((c) => c.id === f.companyId);
   const edit = !!detail;
   const title = edit ? `Edit ${detail!.orderNo}` : "New job order";
@@ -860,6 +881,7 @@ function FormBody({
             contactId: f.contactId || null,
             clientReference: f.clientReference || null,
             standards: f.standards,
+            rapidDrying: f.rapid,
             serviceId: f.serviceId,
             parameterIds: f.paramIds,
             groupItemIds: f.groupItemIds,
@@ -1019,6 +1041,11 @@ function FormBody({
         </div>
         {errs.standards && <span className="help err">{errs.standards}</span>}
       </div>
+      {/* Rapid (owner, Dec 4, 2026; Rapid_Drying_Plan.md 3.3): the library toggle under the standards, off by default, no help line */}
+      <div className="field" id="jo-rapid">
+        <Switch on={f.rapid} label="Rapid" onChange={toggleRapid} />
+        {errs.rapidDrying && <span className="help err">{errs.rapidDrying}</span>}
+      </div>
       <Pills
         cat={cat}
         form={f}
@@ -1057,7 +1084,7 @@ function FormBody({
           error={errs.dueOn ?? null}
           help={
             !errs.dueOn
-              ? "Suggested from the template turnaround."
+              ? "Suggested from the service's turnaround, in working days (Monday to Friday)."
               : (undefined as never)
           }
         />

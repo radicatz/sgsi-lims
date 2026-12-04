@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../app/api";
 import { useBreakpoint, useSession } from "../../app/session";
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -16,6 +17,7 @@ import {
   PageHead,
   Stepper,
   Tabs,
+  Tag,
   toast,
 } from "../../components";
 import { ApiError } from "../../app/api";
@@ -172,6 +174,7 @@ export function BatchPage() {
           <Icon n="flask" />
           {STD_LABEL[b.standard]}
         </span>
+        {b.rapid && <Tag label="Rapid" tone="blue" />}
         {b.deadlineOn && (
           <span className={late ? "row g6 c-err" : "row g6"}>
             <Icon n="calendar-blank" />
@@ -232,6 +235,13 @@ export function BatchPage() {
       />
       {tab === "reception" && (
         <ReceptionTab b={b} phone={phone} tablet={tablet} />
+      )}
+      {/* for the Preparation team (Rapid_Drying_Plan.md 3.2): the job order asks for the faster drying */}
+      {tab === "preparation" && b.rapid && (
+        <Alert
+          title="Rapid: this job order asks for the faster drying."
+          text="Methods and calculations follow the batch's standard."
+        />
       )}
       {tab === "preparation" && (
         <PreparationTab b={b} phone={phone} tablet={tablet} />

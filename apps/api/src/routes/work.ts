@@ -30,6 +30,8 @@ const LIMIT = 200;
 interface Row {
   id: string; since: string | null; number: string; numberSub: string | null; orderNo: string; company: string; samples: string | null;
   status: string | null; deadline: string | null; note: string | null; link: string;
+  /** The batch's job order asks for Rapid drying (Rapid_Drying_Plan.md 3.2); batch queues only. */
+  rapid?: boolean;
 }
 const iso = (d: unknown) => (d == null ? null : new Date(d as string).toISOString());
 const day = (d: unknown) => (d == null ? null : String(d).slice(0, 10));
@@ -38,10 +40,10 @@ const day = (d: unknown) => (d == null ? null : String(d).slice(0, 10));
 async function rowsOf(tx: Tx, id: QueueId): Promise<Row[]> {
   const batch = (x: Record<string, unknown>, tab: string, since: unknown, note: string | null): Row => ({
     id: x.id as string, since: iso(since), number: x.batch_no as string, numberSub: x.batch_date ? day(x.batch_date) : null, orderNo: x.order_no as string, company: x.company as string,
-    samples: `${x.arrived} / ${x.total}`, status: (x.shown as string) ?? null, deadline: day(x.deadline_on), note, link: `/batches/${x.batch_no}/${tab}`,
+    samples: `${x.arrived} / ${x.total}`, status: (x.shown as string) ?? null, deadline: day(x.deadline_on), note, link: `/batches/${x.batch_no}/${tab}`, rapid: !!x.rapid_drying,
   });
   const base = (status: ReturnType<typeof tx>) => tx`select b.id, b.batch_no, b.batch_date::text as batch_date, b.deadline_on::text as deadline_on, b.created_at, b.reception_confirmed_at, b.prep_finished_at, b.analysis_started_at, b.analysis_finished_at,
-      j.order_no, c.name as company, ${shownStatus(tx)} as shown,
+      j.order_no, j.rapid_drying, c.name as company, ${shownStatus(tx)} as shown,
       (select count(*)::int from samples s where s.batch_id = b.id and s.arrived_at is not null) as arrived, (select count(*)::int from samples s where s.batch_id = b.id) as total
     from batches b join job_orders j on j.id = b.job_order_id join companies c on c.id = j.company_id where ${status} limit ${LIMIT}`;
   if (id === "receive") {
@@ -49,7 +51,7 @@ async function rowsOf(tx: Tx, id: QueueId): Promise<Row[]> {
     return rs.map((x) => batch(x, "reception", x.created_at, x.arrived < x.total ? `${x.total - x.arrived} not arrived` : null));
   }
   if (id === "preparation") {
-    const rs = await tx`select b.id, b.batch_no, b.batch_date::text as batch_date, b.deadline_on::text as deadline_on, b.reception_confirmed_at, j.order_no, c.name as company, 'preparation' as shown,
+    const rs = await tx`select b.id, b.batch_no, b.batch_date::text as batch_date, b.deadline_on::text as deadline_on, b.reception_confirmed_at, j.order_no, j.rapid_drying, c.name as company, 'preparation' as shown,
         (select count(*)::int from samples s where s.batch_id = b.id and s.received_at is not null) as arrived, (select count(*)::int from samples s where s.batch_id = b.id) as total,
         (select count(*)::int from samples s where s.batch_id = b.id and s.received_at is not null and not s.on_hold and not exists (
            select 1 from analyses a join parameters p on p.id = a.parameter_id where a.sample_id = s.id and p.code = 'ADL')) as no_adl,

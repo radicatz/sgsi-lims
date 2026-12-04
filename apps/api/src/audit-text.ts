@@ -42,7 +42,7 @@ const FIELD: Record<string, string> = {
   client_ref: "Client reference", client_description: "Client description", drill_hole_text: "Drill hole or lot", depth_from: "Depth from (m)", depth_to: "Depth to (m)", remarks: "Remarks",
   sample_type: "Sample type", ply_comp: "Ply or composite", sample_no: "Sample ID", sample_code: "Sample code", lot: "Lot", received_at: "Received", arrived_at: "Arrived", on_hold: "On hold",
   hold_reason: "Hold reason", mass_received_kg: "Mass received (kg)", condition: "Condition", condition_remark: "Condition remark", not_received_reason: "Not received reason", not_received_note: "Not received note",
-  state: "State", status: "Status", batch_no: "Batch number", batch_date: "Batch date", deadline_on: "Deadline", standard: "Standard", coc_no: "Chain of custody no.", priority: "Priority", notes: "Notes",
+  state: "State", status: "Status", batch_no: "Batch number", batch_date: "Batch date", deadline_on: "Deadline", standard: "Standard", coc_no: "Chain of custody no.", priority: "Priority", rapid_drying: "Rapid", notes: "Notes",
   order_no: "Job order number", due_on: "Due date", expected_samples: "Expected samples", client_reference: "Client reference", signatory_name: "Signatory", signatory_title: "Signatory title",
   roa_no: "RoA number", report_no: "Report number", revision: "Revision", revision_reason: "Revision reason", void_reason: "Void reason", issued_at: "Issued", voided_at: "Voided", sent_on: "Sent on",
   channels: "Channels", recipient: "Recipient", full_name: "Name", email: "Email", title: "Title", phone: "Phone", failed_attempts: "Failed attempts", locked_until: "Locked until",

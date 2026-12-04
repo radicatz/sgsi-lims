@@ -33,6 +33,7 @@ const Body = z.object({
   sampleType: opt(60),
   dueOn: z.string().regex(DATE, "Pick a date.").nullable().optional(),
   priority: z.enum(["Standard", "Urgent"]).default("Standard"),
+  rapidDrying: z.boolean().default(false),           // faster drying in Preparation; needs Sample preparation (Rapid_Drying_Plan.md, D-54)
   signatoryId: uuid.nullable().optional(),
   signatoryName: opt(120),
   signatoryTitle: opt(120),
@@ -40,6 +41,8 @@ const Body = z.object({
   submit: z.boolean().default(false),
 });
 type OrderBody = z.infer<typeof Body>;
+/** Rapid is faster drying in Preparation, so it needs Sample preparation (decision RD-2; the database checks the same). */
+const RAPID_NEEDS_PREP: [string, string] = ["rapidDrying", "Rapid needs Sample preparation."];
 const NoParam = z.object({ no: z.string().max(40) });
 
 /** What a job order needs before it can be submitted (Draft only needs the client). First problem wins on the field. */
@@ -133,7 +136,7 @@ export async function orderRoutes(app: FastifyInstance) {
       tx`select distinct p.id, p.full_name from job_orders j join profiles p on p.id = j.cso_id order by p.full_name`,
       tx`select j.status::text as status, count(*)::int as n from job_orders j join companies c on c.id = j.company_id where ${common} group by j.status`,
       tx`select count(*)::int as n from job_orders j join companies c on c.id = j.company_id where ${common} ${f.status ? tx`and j.status = ${f.status}` : tx``}`,
-      tx`select j.id, j.order_no, j.status::text as status, j.due_on::text as due_on, j.client_reference, j.expected_samples, j.created_at, j.standards::text[] as standards,
+      tx`select j.id, j.order_no, j.status::text as status, j.due_on::text as due_on, j.client_reference, j.expected_samples, j.created_at, j.standards::text[] as standards, j.rapid_drying,
           c.id as company_id, c.name as company_name, k.full_name as contact_name, sv.name as service_name, cso.full_name as cso_name,
           (select count(*)::int from samples x where x.job_order_id = j.id) as registered,
           (select count(*)::int from samples x where x.job_order_id = j.id and x.received_at is not null) as received,
@@ -150,7 +153,7 @@ export async function orderRoutes(app: FastifyInstance) {
     return {
       csos: csos.map((c) => ({ id: c.id, name: c.full_name })), total: tot!.n, page: f.page, size: f.size, counts: { all: Object.values(byStatus).reduce((a, b) => a + b, 0), ...byStatus },
       items: rows.map((j) => ({ id: j.id, orderNo: j.order_no, status: j.status, dueOn: j.due_on, clientReference: j.client_reference, companyId: j.company_id, company: j.company_name,
-        contact: j.contact_name, service: j.service_name, standards: j.standards, expected: j.expected_samples ?? 0, registered: j.registered, received: j.received,
+        contact: j.contact_name, service: j.service_name, standards: j.standards, rapid: j.rapid_drying, expected: j.expected_samples ?? 0, registered: j.registered, received: j.received,
         batches: j.batches, batchesDone: j.batches_done, coa: j.coa, cso: j.cso_name, createdAt: j.created_at })),
     };
   }));
@@ -189,7 +192,7 @@ export async function orderRoutes(app: FastifyInstance) {
       clientReference: j.client_reference, standards: j.standards_text, service: j.service_id ? { id: j.service_id, name: j.service_name, version: j.service_version, parameterIds: j.service_parameter_ids } : null,
       parameters: params.map((p) => ({ id: p.id, code: p.code, label: p.label, category: p.category })),
       groupItems: items.map((i) => ({ id: i.id, section: i.section, code: i.code, parameterId: i.parameter_id })),
-      preparation: j.preparation, expectedSamples: j.expected_samples, sampleType: j.sample_type, dueOn: j.due_on_text, priority: j.priority,
+      preparation: j.preparation, rapidDrying: j.rapid_drying, expectedSamples: j.expected_samples, sampleType: j.sample_type, dueOn: j.due_on_text, priority: j.priority,
       signatory: j.signatory_name ? { id: j.signatory_id, name: j.signatory_name, title: j.signatory_title } : null, notes: j.notes,
       cso: j.cso_name, createdBy: j.created_by_name,
       counts: { samples: n!.samples, received: n!.received, notReceived: n!.not_received, batches: batches.length, files: n!.files },
@@ -252,9 +255,10 @@ export async function orderRoutes(app: FastifyInstance) {
         const no = b.orderNo ?? (await nextOrderNo(tx));
         const sig = await signatoryOf(tx, b); if (Array.isArray(sig)) return sig;
         const preparation = b.parameterIds.length ? !!(await tx`select 1 from parameters where id = any(${b.parameterIds}::uuid[]) and code = 'PREP'`).length : true;
-        const [row] = await tx`insert into job_orders (order_no, company_id, contact_id, client_reference, service_id, standards, preparation, expected_samples, sample_type, due_on, priority,
+        if (b.rapidDrying && !preparation) return RAPID_NEEDS_PREP;
+        const [row] = await tx`insert into job_orders (order_no, company_id, contact_id, client_reference, service_id, standards, preparation, rapid_drying, expected_samples, sample_type, due_on, priority,
             signatory_id, signatory_name, signatory_title, notes, status, cso_id, submitted_at, created_by)
-          values (${no}, ${b.companyId}, ${b.contactId ?? null}, ${b.clientReference}, ${b.serviceId ?? null}, ${b.standards}::standard_family[], ${preparation}, ${b.expectedSamples ?? null},
+          values (${no}, ${b.companyId}, ${b.contactId ?? null}, ${b.clientReference}, ${b.serviceId ?? null}, ${b.standards}::standard_family[], ${preparation}, ${b.rapidDrying}, ${b.expectedSamples ?? null},
             ${b.sampleType}, ${b.dueOn ?? null}, ${b.priority}, ${sig.id}, ${sig.name}, ${sig.title}, ${b.notes}, ${b.submit ? "awaiting_samples" : "draft"}::order_status, ${uid(req)},
             ${b.submit ? new Date() : null}, ${uid(req)}) returning id, order_no`;
         const bad2 = await writeParts(tx, row!.id, b); if (bad2) throw Object.assign(new Error("bad"), { field: bad2 });
@@ -280,9 +284,10 @@ export async function orderRoutes(app: FastifyInstance) {
       const bad = await checkCompany(tx, b); if (bad) return bad;
       const sig = await signatoryOf(tx, b); if (Array.isArray(sig)) return sig;
       const preparation = b.parameterIds.length ? !!(await tx`select 1 from parameters where id = any(${b.parameterIds}::uuid[]) and code = 'PREP'`).length : true;
+      if (b.rapidDrying && !preparation) return RAPID_NEEDS_PREP;
       const submit = b.submit && cur.status === "draft";
       await tx`update job_orders set company_id = ${b.companyId}, contact_id = ${b.contactId ?? null}, client_reference = ${b.clientReference}, service_id = ${b.serviceId ?? null},
-          standards = ${b.standards}::standard_family[], preparation = ${preparation}, expected_samples = ${b.expectedSamples ?? null}, sample_type = ${b.sampleType}, due_on = ${b.dueOn ?? null},
+          standards = ${b.standards}::standard_family[], preparation = ${preparation}, rapid_drying = ${b.rapidDrying}, expected_samples = ${b.expectedSamples ?? null}, sample_type = ${b.sampleType}, due_on = ${b.dueOn ?? null},
           priority = ${b.priority}, signatory_id = ${sig.id}, signatory_name = ${sig.name}, signatory_title = ${sig.title}, notes = ${b.notes}
           ${submit ? tx`, status = 'awaiting_samples'::order_status, submitted_at = now()` : tx``} where id = ${cur.id}`;
       const bad2 = await writeParts(tx, cur.id, b); if (bad2) throw Object.assign(new Error("bad"), { field: bad2 });

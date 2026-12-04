@@ -21,6 +21,8 @@ export interface BatchRow {
   batchDate: string;
   deadlineOn: string | null;
   standard: Std;
+  /** the job order asks for Rapid drying (Rapid_Drying_Plan.md 3.2) */
+  rapid: boolean;
   status: string;
   orderNo: string;
   company: string;
@@ -45,6 +47,8 @@ export interface BatchPageData {
   batchDate: string;
   deadlineOn: string | null;
   standard: Std;
+  /** the job order asks for Rapid drying (Rapid_Drying_Plan.md 3.2) */
+  rapid: boolean;
   cocNo: string | null;
   priority: string;
   notes: string | null;

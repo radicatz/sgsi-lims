@@ -83,7 +83,11 @@ export function Orders() {
   const creating = sp.has("new");
   const [q, setQ] = useState(""),
     [dq, setDq] = useState(""),
-    [chip, setChip] = useState<Chip>("all"),
+    // a link with ?status= (the Dashboard's Job orders by status bars) opens on that tab
+    [chip, setChip] = useState<Chip>(() => {
+      const s = sp.get("status");
+      return s && (STATUSES as readonly string[]).includes(s) ? (s as Chip) : "all";
+    }),
     [company, setCompany] = useState(""),
     [cso, setCso] = useState(""),
     [due, setDue] = useState(""),
@@ -177,6 +181,7 @@ export function Orders() {
                 {o.expected} {o.expected === 1 ? "sample" : "samples"}
               </span>
               <span className="ellip">{o.service ?? "Custom"}</span>
+              {o.rapid && <Tag label="Rapid" tone="blue" />}
             </span>
           )}
         </span>
@@ -186,7 +191,10 @@ export function Orders() {
       h: "Service",
       sort: () => 0,
       render: (o) => (
-        <span className="t-sm c-sec">{o.service ?? "Custom"}</span>
+        <span className="row g8" style={{ alignItems: "center" }}>
+          <span className="t-sm c-sec">{o.service ?? "Custom"}</span>
+          {o.rapid && <Tag label="Rapid" tone="blue" />}
+        </span>
       ),
     },
     desk && {
@@ -380,6 +388,7 @@ export function Orders() {
                   {o.standards.map((s) => (
                     <Tag key={s} label={STD_LABEL[s]} />
                   ))}
+                  {o.rapid && <Tag label="Rapid" tone="blue" />}
                 </span>
               </span>
               <div className="row between t-cap">

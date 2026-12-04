@@ -45,6 +45,8 @@ export interface OrderRow {
   contact: string | null;
   service: string | null;
   standards: Std[];
+  /** Rapid drying (Rapid_Drying_Plan.md, D-54) */
+  rapid: boolean;
   expected: number;
   registered: number;
   received: number;
@@ -103,6 +105,8 @@ export interface OrderDetail {
     parameterId: string;
   }>;
   preparation: boolean;
+  /** Faster drying in Preparation for the whole job order; it needs Sample preparation (Rapid_Drying_Plan.md, D-54) */
+  rapidDrying: boolean;
   expectedSamples: number | null;
   sampleType: string | null;
   dueOn: string | null;

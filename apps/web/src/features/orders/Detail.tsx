@@ -445,6 +445,8 @@ function Overview({
         <KV k="Standard">
           {d.standards.map((s) => STD_LABEL[s]).join(", ") || "—"}
         </KV>
+        {/* only when asked for (Rapid_Drying_Plan.md 3.2) */}
+        {d.rapidDrying && <KV k="Rapid">Yes, faster drying in Preparation</KV>}
         <KV k="Expected samples">
           <span className="row g12">
             <span>{d.expectedSamples ?? "—"}</span>

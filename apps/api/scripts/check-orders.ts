@@ -82,6 +82,20 @@ try {
     return r.status === 201 && (await call(CSO, "GET", "/orders/ZT-JO-0008")).body.preparation === false;
   })());
 
+  /* Rapid drying (Rapid_Drying_Plan.md, spec D-54): a job order option, not a standard; it needs Sample preparation */
+  ok("Rapid is not a standard any more", (await call(CSO, "POST", "/orders", base({ orderNo: "ZT-JO-0009", standards: ["RAPID"] }))).status === 422);
+  ok("Rapid without Sample preparation is refused on its field", await (async () => {
+    const r = await call(CSO, "POST", "/orders", base({ orderNo: "ZT-JO-0010", rapidDrying: true, parameterIds: [pid("TM")] }));
+    return r.status === 422 && r.body?.field === "rapidDrying";
+  })());
+  ok("a Rapid job order keeps its standard, and the detail and the list show Rapid", await (async () => {
+    const r = await call(CSO, "POST", "/orders", base({ orderNo: "ZT-JO-0011", rapidDrying: true, standards: ["ISO"] })); made.push("ZT-JO-0011");
+    const d = (await call(CSO, "GET", "/orders/ZT-JO-0011")).body;
+    const row = (await call(CSO, "GET", "/orders?q=ZT-JO-0011")).body.items[0];
+    return r.status === 201 && d.rapidDrying === true && d.standards.join() === "ISO" && row?.rapid === true;
+  })());
+  ok("a job order saved without Rapid says No", (await call(CSO, "GET", "/orders/ZT-JO-0001")).body.rapidDrying === false);
+
   /* edit */
   const addr = "Jl. ZT Check No. 1";
   const put = await call(CSO, "PUT", "/orders/ZT-JO-0001", base({ expectedSamples: 9, parameterIds: [pid("PREP"), pid("TM"), pid("IM"), pid("ASH"), pid("VM")], companyAddress: addr, notes: "ZT edited" }));
