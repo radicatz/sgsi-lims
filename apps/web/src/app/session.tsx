@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { docWords, type DocWords, type Me } from "@sgsi/shared";
 import { api, loadSession, saveSession, setOnExpired, type Session } from "./api";
 import { Button, Dialog } from "../components";
+import { applyTheme, isTheme, storedTheme } from "./theme";
 
 /** Why the person is on the sign-in page: the idle timer, a session that could not be refreshed, or their own Sign out (App plan 3.1 and 4). */
 export type SignedOutReason = "timeout" | "expired" | "manual" | null;
@@ -44,6 +45,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = async (reason: SignedOutReason = "manual") => { await api("/auth/sign-out", { method: "POST" }).catch(() => undefined); clear(reason); };
   const me = has ? meQ.data ?? null : null;
   const can = (...p: string[]) => !!me && p.some((x) => me.permissions.includes(x));
+  // the account's theme wins over this browser's last choice once the profile is in (App/Dark_Mode_Plan.md, DM-2)
+  const accountTheme = me?.prefs.theme;
+  useEffect(() => { if (isTheme(accountTheme) && accountTheme !== storedTheme()) applyTheme(accountTheme); }, [accountTheme]);
 
   return <SessionCtx.Provider value={{ me, loading: has && meQ.isLoading, signIn, signOut, adopt, signedOut, can }}>
     {children}{me && <IdleTimer minutes={me.settings.idleSignOutMinutes} warn={me.settings.warnBeforeSeconds} onTimeout={() => signOut("timeout")} />}

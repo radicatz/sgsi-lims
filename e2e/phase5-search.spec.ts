@@ -4,7 +4,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const PW = process.env.DEMO_PASSWORD!;
-const SAMPLE = "SG.261015.008.RI.001";   // JO-2026-0120, batch B-2026-0450 (completed, CoA sent), client reference PTBA-3300
+const API = "http://localhost:4000/api";
+/** The Sample ID of client reference PTBA-3300 in JO-2026-0120 (batch B-2026-0450, completed, report sent). It is looked up, not written here:
+ *  the ID carries the company code and the received date, which differ between the cloud project and the self-hosted stack. */
+let SAMPLE = "";
 async function signIn(page: Page, email: string) {
   await page.context().clearCookies();
   await page.goto("/login");
@@ -17,6 +20,14 @@ async function signIn(page: Page, email: string) {
 }
 
 test.describe("search", () => {
+  test.beforeAll(async ({ request }) => {
+    const si = await request.post(`${API}/auth/sign-in`, { data: { email: "rina@sgsi.co.id", password: PW } });
+    const h = { authorization: `Bearer ${((await si.json()) as { accessToken: string }).accessToken}` };
+    const rows = ((await (await request.get(`${API}/orders/JO-2026-0120/samples`, { headers: h })).json()) as { items: Array<{ clientRef: string; sampleNo: string | null }> }).items;
+    SAMPLE = rows.find((r) => r.clientRef === "PTBA-3300")?.sampleNo ?? "";
+    expect(SAMPLE, "the demo sample PTBA-3300 of JO-2026-0120 has a Sample ID (pnpm seed:reports)").toMatch(/^SG\.\d{6}\.\d{3}\.[A-Z]{2}\.\d{3}$/);
+  });
+
   test("SR1: quick search shows grouped hits, marks the exact Sample ID, and keys work", async ({ page }, info) => {
     test.skip(info.project.name === "phone", "the phone has no top bar search; its start screen is SR2");
     await signIn(page, "maya@sgsi.co.id");

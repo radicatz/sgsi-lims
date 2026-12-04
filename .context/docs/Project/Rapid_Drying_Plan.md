@@ -176,7 +176,7 @@ The three placeholder addresses must exist as mailboxes in Google Workspace befo
 
 **Later the same day:** the owner ran `0100` and `0200` on the cloud project (checked: three standards, `rapid_drying` present). W-4 and W-6 were decided and built (section 9).
 
-**Open:** the lab's answers R-Q1 to R-Q4.
+**R-Q1 to R-Q4 (owner, Dec 4, 2026):** "use your default". The defaults in section 4 and 5 are adopted as decided, so nothing waits on the lab. There is still no lab source for RD-3 to RD-7; the lab can change any of them later, and only a per-batch Rapid (R-Q2) or a single-stage TM method (R-Q1) would need more code.
 
 ## 9 · Working days and the two checklists (owner, Dec 4, 2026)
 
@@ -197,6 +197,11 @@ Neither parameter was used by any job order, batch or result (checked on the loc
 
 **Checks:** unit tests 50 pass. Typecheck is clean. New browser test `e2e/lab-answers-dec4.spec.ts` passes 3 of 3: the due date in working days, both checklists, and Metal in ash unavailable without ASTM. On the local stack, `rapid`, `phase5-work` (the dashboard), `phase1-config-b` and `phase2-orders` pass, except the older JO10.
 
-**Frames (FigCraft, Dec 4):** in all 17 New job order frames (9 desktop, 1 tablet, 7 phone), the Rapid toggle sits under the standards where the frame shows step 1, the parameter search sits above Quick select without its label, "Forms of sulfur ▸" and "Metal in ash ▸" read as checklists, and the due date help text is new. Backup: `.context/design/figcraft/backup/SGSI-LIMS-screens.before-rapid-dec4.figcraft`. Not drawn: the Rapid tag and alert on the batch screens, the 75 × 32 mm label, the job order Summary row, and "working days" in Configuration and on the dashboard.
+**Frames (FigCraft, Dec 4):** in all 17 New job order frames (9 desktop, 1 tablet, 7 phone), the Rapid toggle sits under the standards where the frame shows step 1, the parameter search sits above Quick select without its label, "Forms of sulfur ▸" and "Metal in ash ▸" read as checklists, and the due date help text is new. Backup: `.context/design/figcraft/backup/SGSI-LIMS-screens.before-rapid-dec4.figcraft`. **Later on Dec 4 (leftovers):**
+- **Batch page, Preparation tab (three sizes):** the Rapid tag in the header row and the Rapid note above the Preparation card.
+- **Batch list (three sizes):** the Rapid tag beside the batch date (desktop, tablet) or the batch number (phone). The app was changed to match: the desktop Standard column is too narrow for two tags.
+- **Label:** a new library component, **Sample label**, at 300 × 128 (the 75 × 32 mm proportion), with a "Rapid" switch for the RAPID chip. It replaces the old Label preview in both print dialogs, whose Printer field now reads "Choose in the print window" with the 75 × 32 mm helper.
+- **"Working days":** on the dashboard ("Target 5 working days") and in Configuration > Services (Basic 3 and Full analysis 7).
+- **Not drawn on purpose:** the job order Summary row and the list tag, because the demo job orders in those frames are not Rapid.
 
 **Open:** the owner runs `20261204000300` on the cloud project.

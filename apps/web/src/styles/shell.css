@@ -7,6 +7,9 @@
 :root[data-theme="dark"] .logo { background-image: url("/sgsi-icon-white.svg"); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logo { background-image: url("/sgsi-icon-white.svg"); } }
 .logo.paperlogo { background-image: url("/sgsi-icon-primary.svg") !important; }
+/* the phone sign-in page's colour logo: its navy wordmark needs the white version on a dark page (App/Dark_Mode_Plan.md) */
+:root[data-theme="dark"] img.alogo.on-shell { content: url("/sgsi-logo-white.svg"); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) img.alogo.on-shell { content: url("/sgsi-logo-white.svg"); } }
 .brand b { display: block; font: 600 28px/30px var(--f-display); color: var(--text-heading); letter-spacing: .2px; }
 .brand small { display: block; font: 400 13px/16px var(--f-body); color: var(--text-secondary); }
 .tablet .brand b { font-size: 24px; }

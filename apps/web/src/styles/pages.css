@@ -132,8 +132,12 @@ button.bar-row:hover .ellip { color: var(--action-brand-text); }
 .due-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; color: inherit; text-decoration: none; border-top: 1px solid var(--surface-divider); }
 .due-item:first-child { border-top: 0; }
 .due-item:hover .t-data-b { color: var(--action-brand-text); }
-.callout { display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 16px; background: var(--primary-deep); }
+/* Other/review: the deep navy of the callout in both themes (primary-deep turns light blue in dark; App/Dark_Mode_Plan.md) */
+.callout { display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 16px; background: var(--other-review); }
 .callout .btn { margin-top: 6px; }
+/* dark: the amber button keeps dark text (text-heading turns light) */
+:root[data-theme="dark"] .btn.accent { color: var(--surface-background); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.accent { color: var(--surface-background); } }
 .c-inv { color: var(--text-inverse); } .t-over.c-accent-soft, .c-accent-soft { color: var(--accent-soft); }
 /* phone lists inside a card: plain rows split by a divider, 16 apart (owner frames Nov 26: Phone-02-Dashboard-01-Operations-01 Active batches, 02-Quality_and_reports-01 Drill holes) */
 .rowlist { display: flex; flex-direction: column; }

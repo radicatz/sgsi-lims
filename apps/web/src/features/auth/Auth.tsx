@@ -39,7 +39,7 @@ function AuthPage({ children }: { children: ReactNode }) {
     </aside>}
     <main className="aside">
       {bp === "tablet" && <img className="alogo" src="/sgsi-logo-white.svg" alt="Sentra Geo Survey Indonesia" width={196} />}
-      {bp === "phone" && <img className="alogo" src="/sgsi-logo-primary.svg" alt="Sentra Geo Survey Indonesia" width={168} />}
+      {bp === "phone" && <img className="alogo on-shell" src="/sgsi-logo-primary.svg" alt="Sentra Geo Survey Indonesia" width={168} />}
       {children}
       {footer}
     </main>

@@ -6,6 +6,15 @@ Written for: designers and developers who build or restyle screens.
 
 ## 1. What changed, and where the values come from
 
+Dec 4, 2026 (dark mode switched on; `App/Dark_Mode_Plan.md`). Two dark values raised for contrast, changed in the FigCraft variables, `sgsi-tokens.css` and the generated `tokens.css`; the light values are unchanged:
+
+| Token | Mode | Was | Now | Why |
+| --- | --- | --- | --- | --- |
+| `Text/text-muted` | Dark | `#435C86` | `#8A9AB5` | 2.4:1 on a card; now 5.74:1 on cards and 4.63:1 on muted panels |
+| `Status/st-created` | Dark | `#485470` | `#9AA6BD` | The grey badges ("Draft") were 1.7:1 on their own background; now 5.35:1 |
+
+The library callout (`Card callout`, Tone=Alert) is now bound to `Other/review` instead of `Primary/primary-deep`. They are the same in light (`#0E2A4E`); in dark, `primary-deep` is a light blue that white text cannot sit on.
+
 **Change log after Oct 29, 2026.** The product owner adjusts values in the FigCraft file; `tokens/sgsi-tokens.json` and `tokens/sgsi-tokens.css` are re-exported from it and the tables below show the current values.
 
 Nov 23, 2026 (owner: the secondary text read too blue; it is now a warm dark grey between `foreground` and `text-muted`):

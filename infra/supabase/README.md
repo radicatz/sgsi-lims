@@ -58,7 +58,7 @@ Needs Docker Desktop (or Docker Engine) with about 1 GB of memory free for the s
    pnpm --filter @sgsi/api seed:search
    pnpm --filter @sgsi/api seed:quality
    ```
-   - `seed:reports` makes certificate PDFs, so start Gotenberg first: `docker start sgsi-gotenberg`.
+   - `seed:reports` makes report PDFs, so Gotenberg must be running. It is not part of this stack; with `--restart unless-stopped` (see `.env.example`) it starts with Docker, otherwise `docker start sgsi-gotenberg`.
    - Check that `seed:demo` lists all ten accounts. On the first run on Dec 2, 2026, three accounts were missing; running it again added them (it is safe to repeat).
 6. `pnpm dev`, then sign in at http://localhost:5173 with a demo account and `DEMO_PASSWORD`.
 

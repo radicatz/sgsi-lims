@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { navFor, passwordProblem, ROLE_LABEL, startPath, type RoleCode, type DocWords } from "@sgsi/shared";
 import { api, ApiError } from "../../app/api";
 import { useBreakpoint, useSession, useDoc } from "../../app/session";
+import { THEMES, applyTheme, isTheme, storedTheme, type Theme } from "../../app/theme";
 import { SigningCards } from "./SigningCards";
 import { PasswordRules, toRules, useAuthRules } from "./PasswordRules";
 import { Avatar, Button, Card, Dialog, PageHead, PasswordField, Select, Seg, Switch, TextField, fmtDate, toast } from "../../components";
@@ -73,6 +74,7 @@ export function Profile() {
   const hasWork = me!.permissions.includes("work.use");
   const pages = navFor(me!.permissions).flatMap((g) => g.items).filter((i) => ["/work", "/", "/orders", "/batches", "/reports"].includes(i.path));
   const collapsed = me!.prefs.sidebar === "collapsed";
+  const [theme, setTheme] = useState<Theme>(() => (isTheme(me!.prefs.theme) ? me!.prefs.theme : storedTheme()));
   const signs = me!.permissions.includes("report.sign");
   const notes = NOTE_EVENTS.filter((e) => (e.roles === "signers" ? signs : e.roles.some((r) => me!.roles.includes(r))));
   // the switches keep their own copy until the saved profile comes back, so two quick taps both count (each save sends the whole set)
@@ -101,6 +103,10 @@ export function Profile() {
   );
   const prefs = (
     <Card title="Preferences">
+      {/* Light, Dark or the device's setting; shown at once and kept with the account (App/Dark_Mode_Plan.md) */}
+      <div className="field" id="pf-theme"><span className="flabel">Theme</span>
+        <Seg label="Theme" items={THEMES} value={theme} onChange={(v) => { setTheme(v); applyTheme(v); save.mutate({ prefs: { theme: v } }); }} />
+        <span className="t-cap c-mut">System follows this device's light or dark setting.</span></div>
       <div className="field"><span className="flabel">Sidebar</span>
         <Seg label="Sidebar" items={[["expanded", "Expanded"], ["collapsed", "Collapsed"]]} value={collapsed ? "collapsed" : "expanded"} onChange={(v) => save.mutate({ prefs: { sidebar: v } })} />
         <span className="t-cap c-mut">Applies on desktop. Tablets always show the rail.</span></div>

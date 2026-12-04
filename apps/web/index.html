@@ -2,6 +2,8 @@
 <html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
+    <!-- the theme this browser last chose (src/app/theme.ts), applied before the styles so the page never flashes light; System follows the device -->
+    <script>try{var t=localStorage.getItem("sgsi-theme");if(t==="system")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")}catch(e){}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>SGSI LIMS</title>
     <link rel="icon" href="/sgsi-icon-primary.svg" />

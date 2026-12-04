@@ -178,6 +178,10 @@ export async function reportRoutes(app: FastifyInstance) {
     const chosen = new Set((rep.parameter_ids as string[]) ?? []);
     const payload = x.payload as { bases?: string[]; samples?: unknown[]; jobOrder?: { receivedOn?: string } } | null;
     const pub = can(req, "report.publish");
+    // the layout's name: while the client document is a Report of Analysis, the stored template name ("Certificate of Analysis")
+    // would contradict the page, so the document's own title is shown with the layout's version (Dec 4 leftover)
+    const w = await clientDoc();
+    const layoutName = w.mode === "report" ? w.title : (x.template_name ?? "House report template");
     const reasons = {
       send: !rep.signatory_id ? "Choose who signs it first." : !(rep.bases as string[]).length ? "Choose at least one basis." : !chosen.size ? "Keep at least one parameter." : d.reported === 0 ? "No sample is left to report." : null,
     };
@@ -189,7 +193,7 @@ export async function reportRoutes(app: FastifyInstance) {
       id: rep.id, number: rep.report_no, revision: rep.revision, status: rep.status, orderNo: x.order_no, company: x.company, companyId: x.company_id,
       sent: d.deliveries.length > 0, pages: rep.page_count,
       contents: {
-        template: `${x.template_name ?? "House report template"}, version ${x.template_rev ?? 1}`, bases: (rep.bases as string[]), reported: d.reported, left: d.left,
+        template: `${layoutName}, version ${x.template_rev ?? 1}`, bases: (rep.bases as string[]), reported: d.reported, left: d.left,
         parameters: d.ordered.map((p) => ({ id: p.id, code: p.code, label: p.label, on: !chosen.size || chosen.has(p.id as string) })),
         attention: { id: rep.attention_contact_id ?? x.contact_id, name: x.attention_name ?? "" }, contacts: d.contacts.map((c) => ({ id: c.id, name: c.name })),
         clientReference: rep.client_reference ?? x.order_reference ?? "", remarks: rep.remarks ?? "", onBehalfOf: rep.on_behalf_of ?? "",

@@ -183,8 +183,8 @@ export function Batches() {
           <b className="t-data-b c-head">{b.batchNo}</b>
           <span className="row g6 t-cap c-mut">
             {dShort(b.batchDate)}
-            {/* the Standard column (with the tag) is desktop only */}
-            {!desk && b.rapid && <Tag label="Rapid" tone="blue" />}
+            {/* beside the batch date at every size; the desktop Standard column is too narrow for two tags (frames, Dec 4) */}
+            {b.rapid && <Tag label="Rapid" tone="blue" />}
           </span>
         </span>
       ),
@@ -203,12 +203,7 @@ export function Batches() {
       h: "Standard",
       sort: () => 0,
       fit: true,
-      render: (b) => (
-        <span className="row g4" style={{ flexWrap: "nowrap" }}>
-          <Tag label={STD_LABEL[b.standard]} />
-          {b.rapid && <Tag label="Rapid" tone="blue" />}
-        </span>
-      ),
+      render: (b) => <Tag label={STD_LABEL[b.standard]} />,
     },
     desk && {
       h: "Samples",

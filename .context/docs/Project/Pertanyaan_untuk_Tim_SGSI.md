@@ -4,7 +4,7 @@ Disusun 27 November 2026, untuk aplikasi SGSI LIMS versi 1. Diperbarui 3 dan 4 D
 
 Bapak/Ibu yang terhormat,
 
-Terima kasih atas jawabannya. Hampir semua pertanyaan sudah terjawab. Bagian **"Yang masih perlu dijawab"** di bawah berisi pertanyaan yang masih terbuka. Bagian A sampai I mencatat jawaban yang sudah kami terima dan apa yang kami lakukan dengan jawaban itu.
+Terima kasih atas jawabannya. Hampir semua pertanyaan sudah terjawab. Bagian **"Yang masih perlu dijawab"** di bawah berisi pertanyaan yang belum dijawab tim SGSI. Untuk semuanya, pemilik proyek sudah memutuskan memakai pilihan bawaan kami pada 4 Desember 2026, jadi tidak ada yang menahan pengerjaan. Jawaban tim SGSI tetap bisa mengubahnya kapan saja. Bagian A sampai I mencatat jawaban yang sudah kami terima dan apa yang kami lakukan dengan jawaban itu.
 
 ## Cara memakai dokumen ini
 
@@ -32,9 +32,9 @@ Terima kasih atas jawabannya. Hampir semua pertanyaan sudah terjawab. Bagian **"
 | --- | --- | --- |
 | A1 sampai A7 | Tempat aplikasi berjalan, alamat web, email, akun | Sudah dijawab semua |
 | B1 sampai B5 | Daftar klien, drill hole, staf, volume sampel | Sudah dijawab semua |
-| C1 sampai C8 | Metode, perhitungan, jenis uji | Sudah dijawab. Tersisa lanjutan C1 (Rapid) |
+| C1 sampai C8 | Metode, perhitungan, jenis uji | Sudah dijawab. Lanjutan C1 (Rapid) memakai pilihan bawaan |
 | D1 sampai D5 | Kode sampel, nomor batch, penerimaan, label | Sudah dijawab semua |
-| E0 sampai E8 | Dokumen untuk klien, isi dan tanda tangan laporan | Sudah dijawab. E8 dan nomor KAN menyusul |
+| E0 sampai E8 | Dokumen untuk klien, isi dan tanda tangan laporan | Sudah dijawab. E8 dan nomor KAN menyusul (pilihan bawaan dipakai) |
 | F1 | Pemberitahuan di aplikasi | Sudah dijawab |
 | G1 dan G2 | Privasi dan data pribadi | G2 sudah dijawab. G1 memakai draf, belum dikonfirmasi |
 | I1 sampai I3 | Hal yang boleh dijawab nanti | Sudah dijawab semua |
@@ -47,12 +47,14 @@ Bagian H (uji coba, pelatihan, dan tanggal go-live) dihapus dari dokumen ini ata
 
 | No. | Pertanyaan | Prioritas | Kalau belum dijawab |
 | --- | --- | --- | --- |
-| Lanjutan C1 | Rapid: cara pengeringan, cakupan, target waktu, dan yang dicetak | Wajib | Pilihan di tabel lanjutan C1 |
-| G1 | Konfirmasi teks Privacy dan kontak untuk pertanyaan data pribadi | Wajib | Draf dipakai dan ditandai belum dikonfirmasi |
+| Lanjutan C1 | Rapid: cara pengeringan, cakupan, target waktu, dan yang dicetak | Boleh nanti | Pilihan di tabel lanjutan C1, dipakai atas keputusan pemilik (4 Desember 2026) |
+| G1 | Konfirmasi teks Privacy dan kontak untuk pertanyaan data pribadi | Wajib | Draf dipakai dan ditandai belum dikonfirmasi. Tetap perlu dikonfirmasi sebelum go-live |
 | E8 | Contoh dokumen nyata, kalau sudah ada | Boleh nanti | Dicocokkan pada job order nyata pertama |
 | Nomor KAN | Nomor akreditasi KAN, kalau sudah terbit | Boleh nanti | Baris akreditasi tidak dicetak di laporan |
 
-### Lanjutan C1. Rapid (Wajib)
+### Lanjutan C1. Rapid (Boleh nanti)
+
+**Keputusan (4 Desember 2026):** Pemilik proyek memutuskan memakai kolom "Yang kami pakai sekarang" di bawah untuk keempat pertanyaan. Belum ada sumber dari tim SGSI untuk nomor 2, 3, dan 4. Nomor 1 hanya diketahui dari jawaban "Rapid adalah pengeringan yang lebih cepat". Kalau tim SGSI menjawab lain, hanya pilihan bawaan yang berubah.
 
 **Jawaban sebelumnya (4 Desember 2026):** Rapid adalah proses pengeringan yang lebih cepat. Job order yang memilih Rapid tetap dihitung dengan standar yang dipilih (ASTM, ISO, atau GB/T). Jadi Rapid bukan standar.
 

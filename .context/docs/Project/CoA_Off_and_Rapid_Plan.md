@@ -159,7 +159,11 @@ The owner took every recommendation, so the defaults in sections 2.3, 3.4 and 4 
 
 **Still open.**
 - The lab's answers to E0 (the document's name) and follow-up C1 (what Rapid means for them) may change the defaults. Both are settings or Configuration edits, not code.
-- The FigCraft frames, when FigCraft is connected again.
+- The FigCraft frames, when FigCraft is connected again. **Done Dec 4, 2026:**
+  - A scripted pass reworded 559 texts on the three screen pages. "CoA" became "Report" or "report", `CoA-JO-…` became `RPT-JO-…`, "Certificate of Analysis" became "Report of Analysis", and "certificate" became "report". The wording follows the app, for example "Job order ready for its report" and "Indonesian terms are kept for the RoA and the report.". The job order list's "CoA uploaded" became "Published".
+  - Kept, as the app keeps them: the drill hole CoA uploads (the Drill hole screens, the Quality & reports tab, the "CoA uploaded / missing" tags in search), Configuration > Laboratory numbering and Report templates, and the reference copies.
+  - Still to redo: the certificate page pictures inside the report preview frames, which are images of the old certificate drawing and still say "Certificate of Analysis".
+  - Backup: `backup/SGSI-LIMS-screens.before-coa-wording-dec4.figcraft`.
 - The accreditation placeholder on the letterhead (`Reports_Build_Design.md` s19).
 
 ### 6.1 Browser tests (Dec 3, 2026, on the local self-hosted stack)

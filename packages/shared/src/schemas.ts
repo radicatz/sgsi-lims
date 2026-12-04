@@ -24,7 +24,7 @@ export function passwordProblem(pw: string, rules: { min_password_length: number
 export interface Me {
   id: string; email: string; fullName: string; title: string | null;
   roles: string[]; permissions: string[];
-  prefs: { sidebar?: "expanded" | "collapsed"; startPage?: string; notifications?: Record<string, boolean> };
+  prefs: { sidebar?: "expanded" | "collapsed"; startPage?: string; notifications?: Record<string, boolean>; theme?: "light" | "dark" | "system" };
   unread: number;
   passwordChangedAt?: string | null;
   settings: { timezone: string; idleSignOutMinutes: number; warnBeforeSeconds: number; clientDocument: { mode: "report" | "coa"; title: string; terms: string } };
