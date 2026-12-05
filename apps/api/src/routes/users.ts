@@ -9,6 +9,8 @@ import { authenticate, forgetUser, requireAny } from "../auth";
 import { admin } from "../supabase";
 import { env } from "../env";
 import { TYPE_OF_TABLE } from "../audit-text";
+import { FORMATS, filterLine, sendTable } from "../export";
+import { logExport } from "./audit";
 
 const Id = z.object({ id: z.string().uuid() });
 const ROLE_CODES = ["superadmin", "lab_admin", "supervisor", "manager", "cso", "prep", "analyst"] as const;
@@ -46,6 +48,18 @@ export async function userRoutes(app: FastifyInstance) {
     return rows.length === 1 && rows[0]!.id === id;
   };
   const LAST = "There must be at least one active Superadmin.";
+
+  /* the Users list as a file: the rows the screen shows for its search, role and status chip (Phase6_Build_Design.md 3.1) */
+  const ExportQuery = z.object({ format: z.enum(FORMATS).default("csv"), q: z.string().trim().max(80).optional(), role: z.enum(ROLE_CODES).optional(), chip: z.enum(["all", "active", "invited", "locked", "inactive"]).default("all") });
+  r.get("/users/export", { schema: { querystring: ExportQuery } }, async (req, reply) => {
+    const { format, ...f } = req.query;
+    const rows = (await run(req, "Users", (tx) => userRows(tx, tx``))).map(shape)
+      .filter((u) => (!f.q || `${u.fullName} ${u.email}`.toLowerCase().includes(f.q.toLowerCase())) && (!f.role || u.roles.includes(f.role)) && (f.chip === "all" || u.status === f.chip));
+    await logExport(req as never, "Users", filterLine(f), rows.length);
+    return sendTable(reply, { file: "users", sheets: [{ name: "Users", rows: rows.map((u) => ({ ...u, roles: u.roles.join(", ") })), cols: [
+      { header: "Name", key: "fullName" }, { header: "Email", key: "email" }, { header: "Title", key: "title" }, { header: "Phone", key: "phone" }, { header: "Roles", key: "roles" },
+      { header: "Status", key: "status" }, { header: "Last sign-in", key: "lastSignInAt", type: "datetime" }, { header: "Invited", key: "invitedAt", type: "datetime" }, { header: "Created", key: "createdAt", type: "datetime" }] }] }, format);
+  });
 
   r.get("/users", async (req) => ({ items: (await run(req, "Users", (tx) => userRows(tx, tx``))).map(shape) }));
 

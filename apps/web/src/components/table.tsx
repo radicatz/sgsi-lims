@@ -321,6 +321,7 @@ export function Menu({
   size = 32,
   vertical,
   quiet,
+  button,
 }: {
   items: Array<MenuItem | false | null | undefined>;
   label?: string;
@@ -329,6 +330,8 @@ export function Menu({
   vertical?: boolean;
   /** A ghost button of the row size (the Actions column of a table), not the secondary circle of a page head. */
   quiet?: boolean;
+  /** A labelled secondary button (the page head's Export) in place of the icon-only one. */
+  button?: { text: string; icon: string; id?: string; size?: "sm" | "md" | "lg" | "touch" };
 }) {
   /* top and right place the menu under its button, right edges together; `left` is the button's left edge, and `flip` (set after the menu is measured) places the menu from its left edge when the right-aligned one would leave the screen */
   const [open, setOpen] = useState<{
@@ -377,14 +380,26 @@ export function Menu({
       style={{ display: "inline-flex" }}
       className={size === 40 ? "menu40" : undefined}
     >
-      <Button
-        type={quiet ? "ghost" : "secondary"}
-        iconOnly
-        icon={vertical ? "dots-three-vertical" : "dots-three"}
-        label={label}
-        size="lg"
-        onClick={toggle}
-      />
+      {button ? (
+        <Button
+          type="secondary"
+          icon={button.icon}
+          id={button.id}
+          size={button.size ?? "lg"}
+          onClick={toggle}
+        >
+          {button.text}
+        </Button>
+      ) : (
+        <Button
+          type={quiet ? "ghost" : "secondary"}
+          iconOnly
+          icon={vertical ? "dots-three-vertical" : "dots-three"}
+          label={label}
+          size="lg"
+          onClick={toggle}
+        />
+      )}
       {open &&
         toFrame(
           <div

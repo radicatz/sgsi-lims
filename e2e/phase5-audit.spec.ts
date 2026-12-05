@@ -70,8 +70,9 @@ test.describe.serial("audit log", () => {
     await pick(page, phone, "au-type", "All types");
     await pick(page, phone, "au-action", "All actions");
     // export, then the Exported row
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#au-export").click()]);
-    expect(dl.suggestedFilename()).toBe("audit-log.csv");
+    await page.locator("#au-export").click();      // Export opens a menu of CSV and XLSX (Phase 6)
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "CSV" }).click()]);
+    expect(dl.suggestedFilename()).toMatch(/^audit-log-\d{4}-\d{2}-\d{2}\.csv$/);
     await pick(page, phone, "au-action", "Exported");
     await expect(rowsOf(page, phone).first()).toContainText("Audit log", { timeout: 30_000 });
     if (info.project.name !== "tablet") await expect(rowsOf(page, phone).first()).toContainText("Hendra");   // the tablet keeps the user in the open block

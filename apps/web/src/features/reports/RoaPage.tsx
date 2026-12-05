@@ -11,6 +11,7 @@ import {
   Button,
   Card,
   Empty,
+  ExportMenu,
   Icon,
   KV,
   PageHead,
@@ -125,6 +126,13 @@ export function RoaPage() {
           Download
         </Button>
       )}
+      <ExportMenu
+        path={`/batches/${no}/roa/export`}
+        what="RoA data"
+        id="roa-data"
+        text="Download data"
+        size={phone ? "lg" : undefined}
+      />
     </>
   );
   const preview = phone ? (

@@ -6,7 +6,7 @@ import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../app/api";
 import { useBreakpoint, useSession } from "../../app/session";
-import { Avatar, Button, Card, Dialog, Empty, Icon, PageHead, Pager, Search, Select, cx, toast } from "../../components";
+import { Avatar, Button, Card, Dialog, Empty, ExportMenu, Icon, PageHead, Pager, Search, Select, cx, toast } from "../../components";
 import { Val, whenText } from "../orders/History";
 
 interface Change { field: string; before: string | null; after: string | null }
@@ -46,17 +46,8 @@ export function AuditPage() {
   if (get("record")) chips.push(["record", "Record", data.data?.recordLabel ?? "this record"]);
   if (get("user")) chips.push(["user", "User", userName ?? "this user"]);
 
-  const exp = async () => {
-    try {
-      const token = (JSON.parse(localStorage.getItem("sgsi.session") ?? "null") as { accessToken?: string } | null)?.accessToken;
-      const p = new URLSearchParams(params); p.delete("page");
-      const res = await fetch(`/api/audit/export?${p}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
-      if (!res.ok) throw new Error("The file could not be made.");
-      const u = URL.createObjectURL(await res.blob()), a = document.createElement("a");
-      a.href = u; a.download = "audit-log.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
-      toast("Audit log exported");
-    } catch (e) { toast((e as Error).message, "error"); }
-  };
+  // the file holds every row of the filters (no page)
+  const exportParams = Object.fromEntries([...params].filter(([k]) => k !== "page"));
 
   const typeOpts: Array<[string, string]> = [["", "All types"], ...(opts.data?.types ?? []).map((t) => [t, t] as [string, string])];
   const actOpts: Array<[string, string]> = [["", "All actions"], ...(opts.data?.actions ?? [])];
@@ -171,7 +162,7 @@ export function AuditPage() {
   );
   return (
     <div className="page">
-      <PageHead overline="ADMIN" title="Audit log" actions={<Button size={phone ? "touch" : "lg"} icon="download-simple" id="au-export" onClick={exp}>Export CSV</Button>} />
+      <PageHead overline="ADMIN" title="Audit log" actions={<ExportMenu path="/audit/export" params={exportParams} what="Audit log" id="au-export" phone={phone} />} />
       {phone ? (
         <div className="row g8" style={{ alignItems: "flex-end", flexWrap: "nowrap" }}>
           {search}

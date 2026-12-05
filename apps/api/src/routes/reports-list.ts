@@ -9,6 +9,8 @@ import { asUser, type Tx } from "../db";
 import { admin } from "../supabase";
 import { clientDoc } from "../client-doc";
 import { NoParam, fail, runAsActor, uuid } from "../batch-lib";
+import { FORMATS, filterLine, sendTable } from "../export";
+import { logExport } from "./audit";
 
 const SCREEN = "Reports";
 const SIZE = 10, MAX_ZIP = 50;
@@ -25,6 +27,7 @@ const ListQuery = z.object({
 });
 const DownloadBody = z.object({ kind: z.enum(["coa", "roa"]), ids: z.array(uuid).min(1).max(MAX_ZIP) });
 const DefaultsBody = z.object({ bases: z.array(z.enum(["adb", "db", "daf", "ar"])).min(1).max(4), signatoryId: uuid.nullable().optional() });
+type ListQ = z.infer<typeof ListQuery>;
 type R = { user?: { userId: string; claims: Record<string, unknown>; permissions: string[] } | undefined; id: string };
 
 /* ---------- a stored-only zip: PDFs are compressed already, so no deflate is needed ---------- */
@@ -63,10 +66,17 @@ export async function reportListRoutes(app: FastifyInstance) {
     const seeCoa = can(req, "coa.download") || can(req, "report.publish") || can(req, "report.sign"), seeRoa = can(req, "roa.download");
     if (f.kind === "coa" && !seeCoa) return fail(reply, 403, "forbidden", "Your role doesn't include this action.");
     if (f.kind === "roa" && !seeRoa) return fail(reply, 403, "forbidden", "Your role doesn't include this action.");
+    const out = await listRows(req, f, SIZE);
+    return { kind: f.kind, size: SIZE, page: f.page, ...out, tabs: { coa: seeCoa, roa: seeRoa }, canDraft: can(req, "report.publish") };
+  });
+
+  /** The list's rows for one page (`size` null: every row, for the file). */
+  const listRows = (req: R, f: ListQ, size: number | null) => {
+    const seeRoa = can(req, "roa.download");
     const like = f.q ? `%${f.q.replace(/[%_\\]/g, "\\$&")}%` : null;
     const since = f.period === "all" ? null : new Date(Date.now() - Number(f.period) * 86_400_000);
     const dir = f.dir === "desc" ? "desc" : "asc";
-    const out = await as(req, async (tx) => {
+    return as(req, async (tx) => {
       if (f.kind === "roa") {
         const base = tx`from batch_documents d join batches b on b.id = d.batch_id join job_orders j on j.id = b.job_order_id join companies c on c.id = j.company_id
           left join profiles p on p.id = d.uploaded_by where d.kind = 'signed_roa'
@@ -75,7 +85,7 @@ export async function reportListRoutes(app: FastifyInstance) {
         const order = ({ roa: "d.roa_no", batch: "b.batch_no", order: "j.order_no", client: "c.name", uploaded: "d.uploaded_at", by: "p.full_name" } as Record<string, string>)[f.sort ?? "uploaded"] ?? "d.uploaded_at";
         const [n] = await tx`select count(*)::int as n ${base}`;
         const rows = await tx`select d.id, d.roa_no, b.batch_no, j.order_no, c.name as company, d.uploaded_at, p.full_name as uploaded_by ${base}
-          order by ${tx.unsafe(order)} ${tx.unsafe(f.sort ? dir : "desc")} nulls last, d.id limit ${SIZE} offset ${(f.page - 1) * SIZE}`;
+          order by ${tx.unsafe(order)} ${tx.unsafe(f.sort ? dir : "desc")} nulls last, d.id limit ${size} offset ${size ? (f.page - 1) * size : 0}`;
         const [cnt] = await tx`select (select count(*) from batch_documents where kind = 'signed_roa')::int as roa`;
         return { total: n!.n as number, rows: rows.map((x) => ({ id: x.id, roaNo: x.roa_no, batchNo: x.batch_no, orderNo: x.order_no, company: x.company, uploadedAt: x.uploaded_at, uploadedBy: x.uploaded_by ?? null })), counts: { all: n!.n, roa: cnt!.roa } };
       }
@@ -92,7 +102,7 @@ export async function reportListRoutes(app: FastifyInstance) {
           (select max(x.sent_on) from report_deliveries x where x.report_id = r.id) as last_sent,
           (select x.channels from report_deliveries x where x.report_id = r.id order by x.sent_on desc, x.at desc limit 1) as last_channels
         ${common} ${want.length ? tx`and ${status} = any(${want}::text[])` : tx``}
-        order by ${tx.unsafe(order)} ${tx.unsafe(f.sort ? dir : "desc")} nulls last, r.id limit ${SIZE} offset ${(f.page - 1) * SIZE}`;
+        order by ${tx.unsafe(order)} ${tx.unsafe(f.sort ? dir : "desc")} nulls last, r.id limit ${size} offset ${size ? (f.page - 1) * size : 0}`;
       const by: Record<string, number> = {}; let all = 0;
       for (const c of counts) { by[c.st as string] = c.n as number; all += c.n as number; }
       const [roaN] = seeRoa ? await tx`select count(*)::int as n from batch_documents where kind = 'signed_roa'` : [{ n: 0 }];
@@ -102,7 +112,22 @@ export async function reportListRoutes(app: FastifyInstance) {
         counts: { all, ...by, roa: roaN!.n },
       };
     });
-    return { kind: f.kind, size: SIZE, page: f.page, ...out, tabs: { coa: seeCoa, roa: seeRoa }, canDraft: can(req, "report.publish") };
+  };
+
+  /* the list as a file: the tab, status, search, period and client, every page (Phase6_Build_Design.md 3.1) */
+  r.get("/reports/export", { preHandler: requireAny("coa.download", "roa.download"), schema: { querystring: ListQuery.omit({ page: true }).extend({ format: z.enum(FORMATS).default("csv") }) } }, async (req, reply) => {
+    const { format, ...q } = req.query;
+    if (q.kind === "coa" ? !can(req, "coa.download") : !can(req, "roa.download")) return fail(reply, 403, "forbidden", "Your role doesn't include this action.");
+    const out = await listRows(req, { ...q, page: 1 }, null);
+    await logExport(req as never, q.kind === "coa" ? "Reports, CoA" : "Reports, RoA", filterLine(q), out.rows.length);
+    const rows = out.rows as Array<Record<string, unknown>>;
+    return sendTable(reply, q.kind === "coa"
+      ? { file: "reports-coa", sheets: [{ name: "Reports", rows: rows.map((x) => ({ ...x, lastChannels: (x.lastChannels as string[]).join(", ") })), cols: [
+          { header: "Report", key: "number" }, { header: "Revision", key: "revision", type: "number" }, { header: "Job order", key: "orderNo" }, { header: "Client", key: "company" }, { header: "Status", key: "status" },
+          { header: "Published", key: "publishedAt", type: "datetime" }, { header: "Signatory", key: "signatory" }, { header: "Last sent", key: "lastSent", type: "date" }, { header: "Sent by", key: "lastChannels" }] }] }
+      : { file: "reports-roa", sheets: [{ name: "Signed RoAs", rows, cols: [
+          { header: "RoA", key: "roaNo" }, { header: "Batch", key: "batchNo" }, { header: "Job order", key: "orderNo" }, { header: "Client", key: "company" },
+          { header: "Uploaded", key: "uploadedAt", type: "datetime" }, { header: "Uploaded by", key: "uploadedBy" }] }] }, format);
   });
 
   /* ================= several files as one zip ================= */

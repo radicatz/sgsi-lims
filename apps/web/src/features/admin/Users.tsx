@@ -12,6 +12,7 @@ import {
   Card,
   Dialog,
   Empty,
+  ExportMenu,
   Icon,
   PageHead,
   TextField,
@@ -155,8 +156,15 @@ export function Users() {
           <span className="t-over">Admin</span>
           <h1 className="t-display">Users</h1>
         </div>
-        {!phone && (
-          <div className="row g10">
+        <div className="row g10">
+          <ExportMenu
+            path="/users/export"
+            params={{ q, role, chip }}
+            what="Users"
+            id="us-export"
+            phone={phone}
+          />
+          {!phone && (
             <Button
               type="primary"
               size="lg"
@@ -166,8 +174,8 @@ export function Users() {
             >
               Add user
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       <Tabs
         value={tab}

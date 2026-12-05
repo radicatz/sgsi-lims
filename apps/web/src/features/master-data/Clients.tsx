@@ -9,6 +9,7 @@ import {
   Card,
   Dialog,
   Empty,
+  ExportMenu,
   Icon,
   PageHead,
   TextField,
@@ -169,6 +170,15 @@ export function Clients() {
   return (
     <MasterList
       title="Clients"
+      exportMenu={
+        <ExportMenu
+          path="/companies/export"
+          params={{ q, chip }}
+          what="Clients"
+          id="cl-export"
+          phone={phone}
+        />
+      }
       actions={
         write && (
           <Button

@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../app/api";
 import { useSession } from "../../app/session";
-import { Button, Card, Chips, Empty, Pager, Search, Seg, Tag, cx } from "../../components";
+import { Button, Card, Chips, Empty, Menu, Pager, Search, Seg, Tag, cx, downloadFile, toast } from "../../components";
 import { CoaUpload } from "../master-data/Lists";
 import { Kpi, fmt } from "./Kpi";
 
@@ -140,7 +140,21 @@ function DrillHoles({ qs, phone, tablet }: { qs: string; phone: boolean; tablet:
   const p = new URLSearchParams(qs); p.set("filter", filter); p.set("page", String(page)); if (q) p.set("q", q);
   const data = useQuery({ queryKey: ["dash-holes", p.toString()], queryFn: () => api<Holes>(`/dashboard/quality/drill-holes?${p}`), placeholderData: (x) => x });
   const d = data.data, canUp = can("coa.upload");
-  const act = (h: Hole) => canUp && <Button size={phone ? "touch" : "sm"} icon="upload-simple" id={`dh-up-${h.code}`} onClick={() => setUpload(h)}>{h.coa ? "Replace CoA" : "Upload CoA"}</Button>;
+  // the RoA values of the drill hole's samples from completed batches, one row per sample (Phase6_Build_Design.md 3.2): XLSX or CSV
+  const canData = can("roa.download");
+  const getData = async (h: Hole, format: "csv" | "xlsx") => { try { await downloadFile(`/dashboard/quality/drill-holes/${h.id}/roa-export`, { format }); toast(`RoA data of ${h.code} exported`); } catch (e) { toast((e as Error).message, "error"); } };
+  const dataMenu = (h: Hole) => canData && h.roas.length > 0 && (
+    <Menu quiet vertical label={`More for ${h.code}`} items={[
+      { label: "Download RoA data (XLSX)", icon: "file-xls", onClick: () => void getData(h, "xlsx") },
+      { label: "Download RoA data (CSV)", icon: "file-csv", onClick: () => void getData(h, "csv") },
+    ]} />
+  );
+  const act = (h: Hole) => (canUp || canData) && (
+    <span className="row g8" style={{ flexWrap: "nowrap", alignItems: "center" }}>
+      {canUp && <Button size={phone ? "touch" : "sm"} icon="upload-simple" id={`dh-up-${h.code}`} onClick={() => setUpload(h)}>{h.coa ? "Replace CoA" : "Upload CoA"}</Button>}
+      {dataMenu(h)}
+    </span>
+  );
   const coaTag = (h: Hole) => (h.coa ? <Tag label="CoA uploaded" tone="green" icon="check-circle" /> : <Tag label="CoA missing" tone="outline" icon="file-x" />);
   const coa = (h: Hole) => (h.coa ? <span className="row g8 wrap">{coaTag(h)}<span className="t-cap c-sec ellip">{h.coa.fileName}</span></span> : coaTag(h));
   const search = <Search id="dh-q" size={phone ? "lg" : "sm"} value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Search drill hole" width={phone ? "100%" : 240} />;
@@ -169,7 +183,7 @@ function DrillHoles({ qs, phone, tablet }: { qs: string; phone: boolean; tablet:
         ) : (
           <div className="tblwrap">
             <table className="tbl" id="dh-table">
-              <thead><tr><th style={{ width: 130 }}>Code</th>{!tablet && <th>Company</th>}<th style={{ width: 90 }}>Samples</th><th style={{ width: 130 }}>RoA</th><th>CoA</th>{canUp && <th style={{ width: 150 }} aria-label="Actions" />}</tr></thead>
+              <thead><tr><th style={{ width: 130 }}>Code</th>{!tablet && <th>Company</th>}<th style={{ width: 90 }}>Samples</th><th style={{ width: 130 }}>RoA</th><th>CoA</th>{(canUp || canData) && <th style={{ width: 190 }} aria-label="Actions" />}</tr></thead>
               <tbody>
                 {d.items.map((h) => (
                   <tr key={h.id}>
@@ -178,7 +192,7 @@ function DrillHoles({ qs, phone, tablet }: { qs: string; phone: boolean; tablet:
                     <td className="t-data">{h.samples}</td>
                     <td>{h.roas.length ? <span className="t-data-sm c-act">{h.roas.join(", ")}</span> : <span className="t-sm c-mut">—</span>}</td>
                     <td>{coa(h)}</td>
-                    {canUp && <td>{act(h)}</td>}
+                    {(canUp || canData) && <td>{act(h)}</td>}
                   </tr>
                 ))}
               </tbody>

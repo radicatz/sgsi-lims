@@ -12,6 +12,7 @@ import {
   Chips,
   Dialog,
   Empty,
+  ExportMenu,
   Menu,
   Pager,
   Search,
@@ -111,6 +112,8 @@ export function Orders() {
     ...dueRange(due),
     ...(sort ? { sort: SORT_KEY[sort.h] ?? "no", dir: sort.dir } : {}),
   });
+  // the file holds the rows of the current tab, filters and sort, every page
+  const exportParams = Object.fromEntries([...params].filter(([k]) => k !== "page" && k !== "size"));
   const list = useQuery({
     queryKey: ["orders", params.toString()],
     queryFn: () =>
@@ -300,8 +303,15 @@ export function Orders() {
           </span>
           <h1 className="t-display">Job orders</h1>
         </div>
-        {!phone && can("order.create") && (
-          <div className="row g10">
+        <div className="row g10">
+          <ExportMenu
+            path="/orders/export"
+            params={exportParams}
+            what="Job orders"
+            id="orders-export"
+            phone={phone}
+          />
+          {!phone && can("order.create") && (
             <Button
               type="primary"
               size="lg"
@@ -311,8 +321,8 @@ export function Orders() {
             >
               New job order
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       <Chips
         scroll

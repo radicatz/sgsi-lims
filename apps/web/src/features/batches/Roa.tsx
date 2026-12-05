@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, apiBlob, ApiError } from "../../app/api";
 import { useSession } from "../../app/session";
-import { Button, Card, Confirm, Icon, TextField, cx, fileSize, toast } from "../../components";
+import { Button, Card, Confirm, ExportMenu, Icon, TextField, cx, fileSize, toast } from "../../components";
 import { dShort, dTime, type BatchPageData } from "./shared";
 
 interface Roa { status: string; canDownload: boolean; roa: { roaNo: string; fileName: string | null; sizeBytes: number | null; uploadedBy: string | null; uploadedAt: string } | null }
@@ -77,6 +77,14 @@ export function RoaCard({ b, phone }: { b: BatchPageData; phone: boolean }) {
     </div>
   );
 
+  // the RoA values as a spreadsheet: XLSX or CSV, one row per sample, the same cells as the PDF (marked DRAFT until the batch is complete)
+  const dataRow = can("roa.download") && (
+    <div className="row g12" style={{ alignItems: "center", flexWrap: phone ? "wrap" : "nowrap" }}>
+      <span className="t-sm c-sec grow" style={{ minWidth: 0 }}>{done ? "The RoA values, one row per sample." : "The RoA values so far, marked DRAFT until the batch is complete."}</span>
+      <ExportMenu path={`/batches/${b.batchNo}/roa/export`} what="RoA data" id="roa-data" text="Download data" size={phone ? "lg" : "md"} />
+    </div>
+  );
+
   const fileRow = r && (
     <div className="roa-file">
       <span className="roa-ico"><Icon n="file-pdf" s={20} /></span>
@@ -95,6 +103,7 @@ export function RoaCard({ b, phone }: { b: BatchPageData; phone: boolean }) {
       <div className="col g12">
         {done && <span className="t-sm c-sec" id="roa-done">The batch is complete. Every tab is read-only.</span>}
         {draftRow}
+        {dataRow}
         {!done && !form && <span className="t-sm c-sec">{canComplete ? "Complete the batch when the signed RoA is right." : "Waiting for the Lab admin to complete the batch."}</span>}
         {r && <span className="row g8 t-sm"><span className="c-sec">RoA number</span><b className="t-data-b c-head" id="roa-no">{r.roaNo}</b></span>}
         {!form && fileRow}

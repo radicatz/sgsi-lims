@@ -9,10 +9,10 @@ import { z } from "zod";
 import { authenticate, requireAny } from "../auth";
 import { asUser, type Tx } from "../db";
 import { fail, uuid } from "../batch-lib";
+import { FormatQuery, sendTable } from "../export";
 import { BASES, Bad, Definition, FIELDS, FROM, LIMIT, LINK, NEEDS, OPS, OP_LABEL, TARGETS, build, type Def, type Field } from "./search-query";
 
 const SCREEN = "Search";
-const csv = (rows: string[][]) => rows.map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\r\n");
 
 async function run(tx: Tx, def: Def, perms: string[], limit: number | null) {
   const { sql: where, params, fields } = build(def, perms);
@@ -49,12 +49,14 @@ export async function advancedSearchRoutes(app: FastifyInstance) {
     } catch (e) { return bad(reply, e); }
   });
 
-  r.post("/search/advanced/export", { preHandler: requireAny("search.use"), schema: { body: Definition } }, async (req, reply) => {
+  /* every matching row, as CSV (default) or XLSX with numbers and dates as real cells */
+  r.post("/search/advanced/export", { preHandler: requireAny("search.use"), schema: { body: Definition, querystring: FormatQuery } }, async (req, reply) => {
     try {
       const out = await as(req, (tx) => run(tx, req.body, (req.user as U).permissions, null));
-      const text = csv([out.cols.map((f) => f.label), ...out.rows.map((x) => out.cols.map((f) => x.cells[f.id] ?? ""))]);
       await logExport(req as never, `Search: ${req.body.target}`, `${req.body.conditions.length} condition${req.body.conditions.length === 1 ? "" : "s"}, match ${req.body.match}`, out.rows.length);   // decision C-4
-      return reply.header("content-type", "text/csv; charset=utf-8").header("content-disposition", `attachment; filename="search-${req.body.target}.csv"`).send(`﻿${text}`);
+      const kind = (t: string) => (t === "number" ? "number" : t === "date" ? "date" : "text") as "number" | "date" | "text";
+      return sendTable(reply, { file: `search-${req.body.target}`, sheets: [{ name: `Search ${req.body.target}`,
+        cols: out.cols.map((f) => ({ header: f.label, key: f.id, type: kind(f.type) })), rows: out.rows.map((x) => x.cells) }] }, req.query.format);
     } catch (e) { return bad(reply, e); }
   });
 

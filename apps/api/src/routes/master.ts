@@ -9,6 +9,8 @@ import { z } from "zod";
 import { asUser, type Tx } from "../db";
 import { authenticate, requireAny } from "../auth";
 import { admin } from "../supabase";
+import { FORMATS, filterLine, sendTable } from "../export";
+import { logExport } from "./audit";
 
 const uuid = z.string().uuid();
 const Id = z.object({ id: uuid });
@@ -35,6 +37,15 @@ const ContactBody = z.object({ fullName: text().min(1, "Enter the contact's name
 const HoleBody = z.object({ companyId: uuid, code: text(40).min(1, "Enter the drill hole code."), description: opt() });
 const LithoBody = z.object({ companyId: uuid, name: text(80).min(1, "Enter the lithology name."), kind: z.enum(["coal", "parting", "no_lithology"]) });
 const SeamBody = z.object({ companyId: uuid, code: text(40).min(1, "Enter the seam code."), description: opt(), sortOrder: z.number().int().min(0).max(9999).nullable().optional() });
+
+/** What the list screens filter on, so a file holds the rows the screen shows (the lists load whole and filter in the browser). */
+const ExportQuery = z.object({
+  format: z.enum(FORMATS).default("csv"), q: z.string().trim().max(80).optional(), company: uuid.optional(),
+  chip: z.enum(["all", "active", "inactive", "archived", "missing", "coal", "parting", "no_lithology"]).default("all"),
+});
+type ExportFilter = z.infer<typeof ExportQuery>;
+const has = (q: string | undefined, ...fields: Array<unknown>) => !q || fields.map((x) => String(x ?? "")).join(" ").toLowerCase().includes(q.toLowerCase());
+const yes = (b: unknown) => (b ? "Yes" : "");
 
 export async function masterRoutes(app: FastifyInstance) {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -71,6 +82,27 @@ export async function masterRoutes(app: FastifyInstance) {
     const rows = await run(req, "Clients", (tx) => companyRows(tx, tx``));
     const urls = await signed("logos", rows.map((c) => c.logo_path as string).filter(Boolean));
     return { items: rows.map((c) => shapeCompany(c, urls)) };
+  });
+
+  /* the Clients list as a file; the XLSX has a second sheet with each client's contacts (Phase6_Build_Design.md 3.1) */
+  r.get("/companies/export", { preHandler: readCo, schema: { querystring: ExportQuery } }, async (req, reply) => {
+    const { format, ...f } = req.query;
+    const out = await run(req, "Clients", async (tx) => {
+      const rows = (await companyRows(tx, tx``)).filter((c) => has(f.q, c.name, c.code) && (f.chip === "all" ? c.status !== "archived" : c.status === f.chip));
+      const ids = rows.map((c) => c.id as string);
+      const contacts = ids.length ? await tx`select company_id, full_name, position, email, phone, is_default from company_contacts where company_id = any(${ids}::uuid[]) and archived_at is null order by is_default desc, full_name` : [];
+      return { rows, contacts };
+    });
+    const name = new Map(out.rows.map((c) => [c.id as string, c.name as string]));
+    await logExport(req as never, "Clients", filterLine(f), out.rows.length);
+    return sendTable(reply, { file: "clients", sheets: [
+      { name: "Clients", rows: out.rows, cols: [
+        { header: "Client", key: "name" }, { header: "Code", key: "code" }, { header: "Company code", key: "company_code" }, { header: "Status", key: "status" }, { header: "Address", key: "address" },
+        { header: "Billing address", key: "billing_address" }, { header: "Job orders", key: "job_orders", type: "number" }, { header: "Total sample", key: "total_sample", type: "number" },
+        { header: "Drill holes", key: "drill_holes", type: "number" }, { header: "Lithologies", key: "lithologies", type: "number" }, { header: "Seams", key: "seams", type: "number" }, { header: "Created", key: "created_at", type: "datetime" }] },
+      { name: "Contacts", rows: out.contacts.map((k) => ({ ...k, client: name.get(k.company_id as string) ?? "", is_default: yes(k.is_default) })), cols: [
+        { header: "Client", key: "client" }, { header: "Name", key: "full_name" }, { header: "Position", key: "position" }, { header: "Email", key: "email" }, { header: "Phone", key: "phone" }, { header: "Default contact", key: "is_default" }] },
+    ] }, format);
   });
 
   r.get("/companies/:id", { preHandler: readCo, schema: { params: Id } }, async (req, reply) => {
@@ -219,14 +251,24 @@ export async function masterRoutes(app: FastifyInstance) {
   });
 
   /* ================= drill holes ================= */
-  r.get("/drill-holes", { preHandler: readMd }, async (req) => {
-    const rows = await run(req, "Drill hole", (tx) => tx`
+  const holeRows = (req: Parameters<typeof run>[0]) => run(req, "Drill hole", (tx) => tx`
       select d.id, d.code, d.description, d.archived_at, d.company_id, c.name as company_name,
         (select count(*)::int from sample_intervals i where i.drill_hole_id = d.id) as total_sample,
         f.id as coa_id, f.file_name as coa_name, f.size_bytes as coa_size, f.uploaded_at as coa_at
       from drill_holes d join companies c on c.id = d.company_id
       left join coa_files f on f.drill_hole_id = d.id and f.is_current
       order by d.code`);
+  r.get("/drill-holes/export", { preHandler: readMd, schema: { querystring: ExportQuery } }, async (req, reply) => {
+    const { format, ...f } = req.query;
+    const rows = (await holeRows(req)).filter((d) => has(f.q, d.code, d.description) && (!f.company || d.company_id === f.company)
+      && (f.chip === "archived" ? !!d.archived_at : !d.archived_at && (f.chip !== "missing" || !d.coa_id)));
+    await logExport(req as never, "Drill holes", filterLine(f), rows.length);
+    return sendTable(reply, { file: "drill-holes", sheets: [{ name: "Drill holes", rows: rows.map((d) => ({ ...d, coa: d.coa_id ? "Uploaded" : "Missing", status: d.archived_at ? "Archived" : "Active" })), cols: [
+      { header: "Code", key: "code" }, { header: "Client", key: "company_name" }, { header: "Description", key: "description" }, { header: "Total sample", key: "total_sample", type: "number" },
+      { header: "CoA", key: "coa" }, { header: "CoA file", key: "coa_name" }, { header: "CoA uploaded", key: "coa_at", type: "datetime" }, { header: "Status", key: "status" }] }] }, format);
+  });
+  r.get("/drill-holes", { preHandler: readMd }, async (req) => {
+    const rows = await holeRows(req);
     return { items: rows.map((d) => ({ id: d.id, code: d.code, description: d.description, archived: !!d.archived_at, companyId: d.company_id, companyName: d.company_name, totalSample: d.total_sample,
       coa: d.coa_id ? { id: d.coa_id, fileName: d.coa_name, sizeBytes: Number(d.coa_size), uploadedAt: d.coa_at } : null })) };
   });
@@ -297,9 +339,18 @@ export async function masterRoutes(app: FastifyInstance) {
   });
 
   /* ================= lithologies ================= */
-  r.get("/lithologies", { preHandler: readMd }, async (req) => {
-    const rows = await run(req, "Lithology", (tx) => tx`select l.id, l.name, l.kind, l.archived_at, l.company_id, c.name as company_name,
+  const lithoRows = (req: Parameters<typeof run>[0]) => run(req, "Lithology", (tx) => tx`select l.id, l.name, l.kind, l.archived_at, l.company_id, c.name as company_name,
       (select count(*)::int from sample_intervals i where i.lithology_id = l.id) as total_sample from lithologies l join companies c on c.id = l.company_id order by l.name`);
+  r.get("/lithologies/export", { preHandler: readMd, schema: { querystring: ExportQuery } }, async (req, reply) => {
+    const { format, ...f } = req.query;
+    const rows = (await lithoRows(req)).filter((l) => has(f.q, l.name) && (!f.company || l.company_id === f.company)
+      && (f.chip === "archived" ? !!l.archived_at : !l.archived_at && (f.chip === "all" || l.kind === f.chip)));
+    await logExport(req as never, "Lithologies", filterLine(f), rows.length);
+    return sendTable(reply, { file: "lithologies", sheets: [{ name: "Lithologies", rows: rows.map((l) => ({ ...l, kind: ({ coal: "Coal", parting: "Parting", no_lithology: "No lithology" } as Record<string, string>)[l.kind as string] ?? l.kind, status: l.archived_at ? "Archived" : "Active" })), cols: [
+      { header: "Lithology", key: "name" }, { header: "Kind", key: "kind" }, { header: "Client", key: "company_name" }, { header: "Total sample", key: "total_sample", type: "number" }, { header: "Status", key: "status" }] }] }, format);
+  });
+  r.get("/lithologies", { preHandler: readMd }, async (req) => {
+    const rows = await lithoRows(req);
     return { items: rows.map((l) => ({ id: l.id, name: l.name, kind: l.kind, archived: !!l.archived_at, companyId: l.company_id, companyName: l.company_name, totalSample: l.total_sample })) };
   });
   r.post("/lithologies", { preHandler: writeMd, schema: { body: LithoBody } }, async (req, reply) => {
@@ -316,9 +367,18 @@ export async function masterRoutes(app: FastifyInstance) {
   });
 
   /* ================= seams ================= */
-  r.get("/seams", { preHandler: readMd }, async (req) => {
-    const rows = await run(req, "Seam", (tx) => tx`select s.id, s.code, s.description, s.sort_order, s.archived_at, s.company_id, c.name as company_name,
+  const seamRows = (req: Parameters<typeof run>[0]) => run(req, "Seam", (tx) => tx`select s.id, s.code, s.description, s.sort_order, s.archived_at, s.company_id, c.name as company_name,
       (select count(*)::int from sample_intervals i where i.seam_id = s.id) as total_sample from seams s join companies c on c.id = s.company_id order by s.sort_order nulls last, s.code`);
+  r.get("/seams/export", { preHandler: readMd, schema: { querystring: ExportQuery } }, async (req, reply) => {
+    const { format, ...f } = req.query;
+    const rows = (await seamRows(req)).filter((x) => has(f.q, x.code, x.description) && (!f.company || x.company_id === f.company) && (f.chip === "archived" ? !!x.archived_at : !x.archived_at));
+    await logExport(req as never, "Seams", filterLine(f), rows.length);
+    return sendTable(reply, { file: "seams", sheets: [{ name: "Seams", rows: rows.map((x) => ({ ...x, status: x.archived_at ? "Archived" : "Active" })), cols: [
+      { header: "Order", key: "sort_order", type: "number" }, { header: "Seam", key: "code" }, { header: "Description", key: "description" }, { header: "Client", key: "company_name" },
+      { header: "Total sample", key: "total_sample", type: "number" }, { header: "Status", key: "status" }] }] }, format);
+  });
+  r.get("/seams", { preHandler: readMd }, async (req) => {
+    const rows = await seamRows(req);
     return { items: rows.map((s) => ({ id: s.id, code: s.code, description: s.description, sortOrder: s.sort_order, archived: !!s.archived_at, companyId: s.company_id, companyName: s.company_name, totalSample: s.total_sample })) };
   });
   r.post("/seams", { preHandler: writeMd, schema: { body: SeamBody } }, async (req, reply) => {

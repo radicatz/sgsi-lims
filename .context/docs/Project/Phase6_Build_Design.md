@@ -1,6 +1,6 @@
 # Phase 6 · Hardening and go-live · Build design
 
-Nov 27, 2026 · **Plan, waiting for go** · phase 6 of `V1_Build_Plan.md` section 2
+Nov 27, 2026 · **Go given Dec 5, 2026; slice A built in code (section 11)** · phase 6 of `V1_Build_Plan.md` section 2
 
 Written for: the product owner (decisions in section 7, lab and IT requests in section 8) and the developers who build it.
 
@@ -241,3 +241,31 @@ Each slice ends with its tests passing at the three sizes and a short status sec
 | H9 | UAT | Every role's flows passed on a real phone and tablet |
 | H10 | Handover | Runbook, guides and account access handed over; training given |
 | **Gate** | **The lab enters new job orders in the system instead of Excel** | The first real job order of go-live day is in the system |
+
+## 11 · Status, slice A (Dec 5, 2026)
+
+**Built and tested on the local stack. Not committed. The Export frames are drawn (Dec 5, 2026): Job orders at 1440, 834 and 390 with the open menu as variant 03 (Export_menu), and the button alone on the Batches, Clients, Drill hole, Lithology, Seam, Reports, Users and Audit log frames at 1440, 834 and 390.**
+
+| Part | What exists |
+| --- | --- |
+| Helper | `apps/api/src/export.ts`: one `sendTable` for every list. CSV with BOM and CRLF, XLSX through **ExcelJS 4.4.0** (P6-2), bold frozen header, filter, widths from the content, numbers as numbers (a number read from text keeps its printed decimals), dates in the lab's time zone, file name `<list>-<yyyy-mm-dd>.<ext>`. `format` defaults to `csv`, so the older calls keep working |
+| Lists | `GET /orders/export`, `/batches/export`, `/reports/export` (`kind=coa` needs `coa.download`, `kind=roa` needs `roa.download`), `/companies/export` (XLSX has a second sheet, Contacts), `/drill-holes/export`, `/lithologies/export`, `/seams/export`, `/users/export`, `/audit/export` (now XLSX too), `POST /search/advanced/export?format=` |
+| Same query as the list | Job orders, Batches and Reports call the list's own function with a size that takes every row (`listOrders`, `listBatches`, `listRows`), so the file and the screen cannot disagree. The master lists and Users filter in the browser today, so their export takes the same search, company and chip and applies the same rules on the server |
+| Audit | Every export writes a row to the audit log with its filters (decision C-4) |
+| RoA files | `GET /batches/:no/roa/export` and `GET /dashboard/quality/drill-holes/:id/roa-export` (`roa.download`; the second also needs `dashboard.quality`). `roaWide` in `packages/shared/src/roa.ts` turns the RoA's rows into one row per sample with the PDF's own text in every cell. The first line says "Internal, not for distribution"; an unfinished batch adds DRAFT. XLSX has header rows above the table; CSV keeps the first line only. The drill hole file takes completed batches only (P6-3), in depth order, with Batch and RoA columns |
+| Screen | `ExportMenu` (a labelled `Menu`: CSV, XLSX) in the page head at all three sizes on Job orders, Batches, Reports, Clients, Drill hole, Lithology, Seam, Users, Audit log and Advanced search; "Download data" on the batch's RoA card and the RoA page; "Download RoA data" in the Drill holes card's row menu |
+
+**Checks:**
+- `apps/api/scripts/check-exports.ts`: 31 checks pass (rows against the list with filters, XLSX opens, numeric and date cells, 403 per role, 336 RoA result cells equal to the PDF's text, DRAFT, audit rows).
+- `roa.test.ts`: 5 tests pass, 2 new for `roaWide`.
+- `e2e/phase6-exports.spec.ts`: 12 of 12 at 1440, 834 and 390.
+- `phase5-audit` AU1 and `phase5-search` SR3 updated for the menu and pass.
+
+**Where the build differs from this plan:**
+- The XLSX is built in memory, not streamed (P6-2 said streamed). The largest list is the audit log, capped at 50,000 rows; at that size memory is not a problem.
+- On the **phone** the Export button sits in the page head beside the title, not in the sticky bar, as the Audit log's did.
+- The per-drill-hole file has no period filter in the screen (the API accepts `from` and `to`); it holds every completed batch.
+
+**Still open in slice A:**
+- **Frames.** Section 3.1 says to draw the Export button and its open menu first. The code was built first; the frames were drawn after (Dec 5) and match it: a secondary lg button with the download icon, left of the primary action, in the page head (phone too); the menu is the library Dropdown menu, 160 wide, with CSV and XLSX items and their file icons.
+- Docs: spec F-RPT-01 and NFR Export marked built; `V1_Build_Plan.md` phase 6 row.

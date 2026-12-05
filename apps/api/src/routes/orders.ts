@@ -9,6 +9,8 @@ import { asUser, type Tx } from "../db";
 import { authenticate, requireAny } from "../auth";
 import { orderSliceBRoutes } from "./orders-b";
 import { STANDARDS } from "@sgsi/shared";
+import { FORMATS, filterLine, sendTable } from "../export";
+import { logExport } from "./audit";
 
 const SCREEN = "Job orders";
 const uuid = z.string().uuid();
@@ -117,8 +119,9 @@ export async function orderRoutes(app: FastifyInstance) {
     sort: z.enum(["no", "client", "service", "samples", "batches", "due", "status", "coa"]).optional(), dir: z.enum(["asc", "desc"]).default("asc"),
     page: z.coerce.number().int().min(1).max(10000).default(1), size: z.coerce.number().int().min(1).max(100).default(25),
   });
-  r.get("/orders", { preHandler: readOrders, schema: { querystring: Query } }, async (req) => run(req, async (tx) => {
-    const f = req.query;
+  type OrderQuery = z.infer<typeof Query>;
+  /** The list, for one page. The export calls it with a size that takes every row, so the file and the screen can't disagree. */
+  const listOrders = (req: { user?: { userId: string; claims: Record<string, unknown> } | undefined; id: string }, f: OrderQuery) => run(req, async (tx) => {
     const like = f.q ? `%${f.q.replace(/[%_\\]/g, "\\$&")}%` : null;
     // the filters every count shares; the status chip adds its own on top
     const common = tx`true
@@ -156,7 +159,22 @@ export async function orderRoutes(app: FastifyInstance) {
         contact: j.contact_name, service: j.service_name, standards: j.standards, rapid: j.rapid_drying, expected: j.expected_samples ?? 0, registered: j.registered, received: j.received,
         batches: j.batches, batchesDone: j.batches_done, coa: j.coa, cso: j.cso_name, createdAt: j.created_at })),
     };
-  }));
+  });
+  r.get("/orders", { preHandler: readOrders, schema: { querystring: Query } }, async (req) => listOrders(req, req.query));
+
+  /* the same list as a file: the current tab, filters and sort, every page (Phase6_Build_Design.md 3.1) */
+  r.get("/orders/export", { preHandler: readOrders, schema: { querystring: Query.omit({ page: true, size: true }).extend({ format: z.enum(FORMATS).default("csv") }) } }, async (req, reply) => {
+    const { format, ...q } = req.query;
+    const out = await listOrders(req, { ...q, page: 1, size: 1_000_000 });
+    const rows = out.items.map((x) => ({ ...x, standards: (x.standards as string[]).join(", "), rapid: x.rapid ? "Yes" : "" }));
+    await logExport(req as never, "Job orders", filterLine(q), rows.length);
+    return sendTable(reply, { file: "job-orders", sheets: [{ name: "Job orders", rows, cols: [
+      { header: "Job order", key: "orderNo" }, { header: "Status", key: "status" }, { header: "Client", key: "company" }, { header: "Contact", key: "contact" }, { header: "Client reference", key: "clientReference" },
+      { header: "Service", key: "service" }, { header: "Standards", key: "standards" }, { header: "Rapid", key: "rapid" }, { header: "Expected samples", key: "expected", type: "number" },
+      { header: "Registered samples", key: "registered", type: "number" }, { header: "Received samples", key: "received", type: "number" }, { header: "Batches", key: "batches", type: "number" },
+      { header: "Batches completed", key: "batchesDone", type: "number" }, { header: "Report", key: "coa" }, { header: "Due", key: "dueOn", type: "date" }, { header: "CSO", key: "cso" },
+      { header: "Created", key: "createdAt", type: "datetime" }] }] }, format);
+  });
 
   /* ================= detail ================= */
   const detail = async (tx: Tx, no: string) => {

@@ -9,6 +9,8 @@ import { BATCH_RE, NoParam, SCREEN, dayText, fail, logStep, nextBatchNo, notify,
 import { batchReceptionRoutes } from "./batches-reception";
 import { batchResultsRoutes } from "./batches-results";
 import { STANDARDS } from "@sgsi/shared";
+import { FORMATS, filterLine, sendTable } from "../export";
+import { logExport } from "./audit";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const STAGES = ["created", "preparation", "prep_finished", "analysis", "analysis_finished", "completed"] as const;
@@ -50,8 +52,9 @@ export async function batchRoutes(app: FastifyInstance) {
   const readBatches = requireAny("batch.read"), readOrders = requireAny("order.read"), createBatches = requireAny("batch.create"), editNumber = requireAny("batch.number.edit");
 
   /* ================= list ================= */
-  r.get("/batches", { preHandler: readBatches, schema: { querystring: ListQuery } }, async (req) => runAs(req, async (tx) => {
-    const f = req.query;
+  type BatchQuery = z.infer<typeof ListQuery>;
+  /** The list, for one page. The export calls it with a size that takes every row, so the file and the screen can't disagree. */
+  const listBatches = (req: Parameters<typeof runAs>[0], f: BatchQuery) => runAs(req, async (tx) => {
     const like = f.q ? `%${f.q.replace(/[%_\\]/g, "\\$&")}%` : null;
     const common = tx`true
       ${like ? tx`and (b.batch_no ilike ${like} or j.order_no ilike ${like} or c.name ilike ${like}
@@ -87,7 +90,20 @@ export async function batchRoutes(app: FastifyInstance) {
         arrived: b.arrived, expected: b.expected_at_confirm ?? b.in_batch, roaNo: b.roa_no,
         pastDue: !!b.deadline_on && b.deadline_on < today && b.stored !== "completed" })),
     };
-  }));
+  });
+  r.get("/batches", { preHandler: readBatches, schema: { querystring: ListQuery } }, async (req) => listBatches(req, req.query));
+
+  /* the same list as a file: the current filters, sort and status, every page (Phase6_Build_Design.md 3.1) */
+  r.get("/batches/export", { preHandler: readBatches, schema: { querystring: ListQuery.omit({ page: true, size: true }).extend({ format: z.enum(FORMATS).default("csv") }) } }, async (req, reply) => {
+    const { format, ...q } = req.query;
+    const out = await listBatches(req, { ...q, page: 1, size: 1_000_000 });
+    const rows = out.items.map((x) => ({ ...x, rapid: x.rapid ? "Yes" : "", pastDue: x.pastDue ? "Yes" : "" }));
+    await logExport(req as never, "Batches", filterLine(q), rows.length);
+    return sendTable(reply, { file: "batches", sheets: [{ name: "Batches", rows, cols: [
+      { header: "Batch", key: "batchNo" }, { header: "Batch date", key: "batchDate", type: "date" }, { header: "Job order", key: "orderNo" }, { header: "Client", key: "company" },
+      { header: "Standard", key: "standard" }, { header: "Rapid", key: "rapid" }, { header: "Status", key: "status" }, { header: "Samples arrived", key: "arrived", type: "number" },
+      { header: "Samples expected", key: "expected", type: "number" }, { header: "Deadline", key: "deadlineOn", type: "date" }, { header: "Past due", key: "pastDue" }, { header: "RoA", key: "roaNo" }] }] }, format);
+  });
 
   /* ================= the job order's Batches tab ================= */
   r.get("/orders/:no/batches", { preHandler: readOrders, schema: { params: NoParam } }, async (req, reply) => {

@@ -24,6 +24,7 @@
     "@fastify/rate-limit": "^10.2.1",
     "@sgsi/shared": "workspace:*",
     "@supabase/supabase-js": "^2.49.4",
+    "exceljs": "4.4.0",
     "fastify": "^5.2.0",
     "fastify-type-provider-zod": "^4.0.2",
     "postgres": "^3.4.5",

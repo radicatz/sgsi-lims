@@ -94,7 +94,8 @@ test.describe("search", () => {
       await page.locator("#adv-col-menu").getByLabel("Client", { exact: true }).check();
       await expect(page.locator("th", { hasText: "Client" }).first()).toBeVisible({ timeout: 30_000 });
     }
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#adv-export").click()]);
+    await page.locator("#adv-export").click();      // Export opens a menu of CSV and XLSX (Phase 6)
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "CSV" }).click()]);
     expect(dl.suggestedFilename()).toMatch(/\.csv$/);
   });
 

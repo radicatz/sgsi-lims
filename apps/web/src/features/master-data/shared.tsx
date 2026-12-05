@@ -41,10 +41,10 @@ export function useSave<V>(fn: (v: V) => Promise<unknown>, opts: { keys: string[
 export const post = (path: string, json?: unknown) => api(path, { method: "POST", ...(json !== undefined ? { json } : {}) });
 
 /** The list page frame: title, add actions, toolbar, chips, content, and the sticky bar on the phone. */
-export function MasterList({ title, actions, toolbar, chips, children }: { title: string; actions?: ReactNode; toolbar: ReactNode; chips: ReactNode; children: ReactNode }) {
+export function MasterList({ title, actions, exportMenu, toolbar, chips, children }: { title: string; actions?: ReactNode; /** the Export button, shown at every size */ exportMenu?: ReactNode; toolbar: ReactNode; chips: ReactNode; children: ReactNode }) {
   const phone = useIsPhone();
   return <div className="page">
-    <div className="page-head"><div className="tt"><span className="t-over">Master data</span><h1 className="t-display">{title}</h1></div>{!phone && actions && <div className="row g10 wrap">{actions}</div>}</div>
+    <div className="page-head"><div className="tt"><span className="t-over">Master data</span><h1 className="t-display">{title}</h1></div>{(exportMenu || (!phone && actions)) && <div className="row g10 wrap">{exportMenu}{!phone && actions}</div>}</div>
     <div className="row g12 wrap" style={{ alignItems: "flex-end" }}>{toolbar}</div>{chips}{children}
     {phone && actions && <div className="sticky-bar">{actions}</div>}</div>;
 }

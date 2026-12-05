@@ -9,6 +9,7 @@ import { asUser, system, type Tx } from "../db";
 import { env } from "../env";
 import { ACTIONS, ACTION_LABEL, OWN_KIND, PARENT, RECORD_TYPES, REF_COLUMN, TYPE_OF_TABLE, changeSummary, changesOf, type Change, type Json } from "../audit-text";
 import { fail } from "../batch-lib";
+import { FORMATS, sendTable } from "../export";
 
 const SCREEN = "Audit log";
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -155,15 +156,16 @@ export async function auditRoutes(app: FastifyInstance) {
     return { total: out.total, page: f.page, pages: Math.max(1, Math.ceil(out.total / PER)), per: PER, recordLabel, items: shape(out.rows as never, names) };
   });
 
-  r.get("/audit/export", { preHandler: need, schema: { querystring: Filters } }, async (req, reply) => {
-    const f = req.query;
+  /* every row of the filter (no page), as CSV or XLSX */
+  r.get("/audit/export", { preHandler: need, schema: { querystring: Filters.omit({ page: true }).extend({ format: z.enum(FORMATS).default("csv") }) } }, async (req, reply) => {
+    const { format, ...q } = req.query;
+    const f: F = { ...q, page: 1 };
     const rows = await asUser(user(req), { requestId: req.id, screen: SCREEN }, (tx) => select(tx, f, 50_000, 0));
     const items = shape(rows as never, await namesFor(rows as never));
-    const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: env.LAB_TIMEZONE });
-    const cell = (c: string) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c);
-    const lines = [["When", "User", "Action", "Record type", "Record", "Changes"], ...items.map((x) => [when(x.at), x.user.name ?? "", x.action, x.type, x.record, x.changes.map((c) => `${c.field}: ${c.before ?? "-"} to ${c.after ?? "-"}`).join("; ")])];
     await logExport(req as never, "Audit log", filterText(f), items.length);
-    return reply.header("content-type", "text/csv; charset=utf-8").header("content-disposition", 'attachment; filename="audit-log.csv"').send(`﻿${lines.map((l) => l.map(cell).join(",")).join("\r\n")}`);
+    return sendTable(reply, { file: "audit-log", sheets: [{ name: "Audit log", rows: items.map((x) => ({ at: x.at, user: x.user.name ?? "", action: x.action, type: x.type, record: x.record,
+      changes: x.changes.map((c) => `${c.field}: ${c.before ?? "-"} to ${c.after ?? "-"}`).join("; ") || x.recordSub || "" })), cols: [
+      { header: "When", key: "at", type: "datetime" }, { header: "User", key: "user" }, { header: "Action", key: "action" }, { header: "Record type", key: "type" }, { header: "Record", key: "record" }, { header: "Changes", key: "changes", width: 60 }] }] }, format);
   });
   void fail;
 }

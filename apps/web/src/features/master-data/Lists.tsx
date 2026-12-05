@@ -9,6 +9,7 @@ import {
   Card,
   Dialog,
   Empty,
+  ExportMenu,
   Icon,
   TextField,
   toast,
@@ -291,6 +292,15 @@ export function DrillHoles() {
   return (
     <MasterList
       title="Drill hole"
+      exportMenu={
+        <ExportMenu
+          path="/drill-holes/export"
+          params={{ q, company: co, chip }}
+          what="Drill holes"
+          id="dh-export"
+          phone={phone}
+        />
+      }
       actions={
         write && (
           <Button
@@ -818,6 +828,15 @@ export function Lithologies() {
   return (
     <MasterList
       title="Lithology"
+      exportMenu={
+        <ExportMenu
+          path="/lithologies/export"
+          params={{ q, company: co, chip }}
+          what="Lithologies"
+          id="li-export"
+          phone={phone}
+        />
+      }
       actions={
         write && (
           <Button
@@ -1125,6 +1144,15 @@ export function Seams() {
   return (
     <MasterList
       title="Seam"
+      exportMenu={
+        <ExportMenu
+          path="/seams/export"
+          params={{ q, company: co, chip }}
+          what="Seams"
+          id="se-export"
+          phone={phone}
+        />
+      }
       actions={
         write && (
           <Button

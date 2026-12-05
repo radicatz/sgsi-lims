@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../../app/api";
 import { useBreakpoint, useSession } from "../../app/session";
-import { Alert, Badge, Button, Card, Check, Confirm, Dialog, Empty, Icon, Menu, PageHead, Pager, Select, Seg, Switch, Table, TextField, cx, sortRows, toast, useSort, type Col, todayLabel } from "../../components";
+import { Alert, Badge, Button, Card, Check, Confirm, Dialog, Empty, ExportMenu, Icon, Menu, PageHead, Pager, Select, Seg, Switch, Table, TextField, cx, sortRows, toast, useSort, type Col, todayLabel } from "../../components";
 import { rememberRecord } from "./shared";
 
 type FieldType = "text" | "number" | "date" | "choice";
@@ -71,16 +71,6 @@ export function AdvancedPage() {
   };
   const changeTarget = (t: string) => { setTarget(t); setConds([blank()]); setCols(null); setOut(null); setStale(false); setErr(""); setActive(null); };
   const clear = () => { setConds([blank()]); setOut(null); setStale(false); setErr(""); setActive(null); };
-
-  const exp = async () => {
-    try {
-      const token = (JSON.parse(localStorage.getItem("sgsi.session") ?? "null") as { accessToken?: string } | null)?.accessToken;
-      const res = await fetch("/api/search/advanced/export", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(toDef()) });
-      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { text?: string }).text ?? "The file could not be made.");
-      const u = URL.createObjectURL(await res.blob()), a = document.createElement("a");
-      a.href = u; a.download = `search-${target}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000);
-    } catch (e) { toast((e as Error).message, "error"); }
-  };
 
   const saveQ = useMutation({
     mutationFn: async (s: { id?: string; name: string; shared: boolean }) => (s.id ? api(`/saved-queries/${s.id}`, { method: "PATCH", json: { name: s.name, shared: s.shared } }) : api<{ id: string }>("/saved-queries", { method: "POST", json: { name: s.name, shared: s.shared, definition: toDef() } })),
@@ -189,7 +179,7 @@ export function AdvancedPage() {
     <Card title={`${out.total.toLocaleString("en-US")} ${out.total === 1 ? (T?.label ?? "").replace(/s$/, "").toLowerCase() : (T?.label ?? "").toLowerCase()}`} actions={
       <>
         <ColumnsMenu fields={allFields} chosen={cols ?? shown.map((c) => c.id)} onToggle={toggleCol} hidden={phone} />
-        <Button icon="download-simple" id="adv-export" onClick={exp}>{phone ? "Export" : "Export CSV"}</Button>
+        <ExportMenu path="/search/advanced/export" json={toDef()} what="Search results" id="adv-export" phone={phone} />
       </>}>
       {stale && <Alert tone="info" title="Out of date, search again" text="The conditions changed after this search." />}
       {out.capped && <Alert tone="info" title={`Showing the first ${out.limit} of ${out.total.toLocaleString("en-US")}`} text="Narrow the conditions, or export to get every row." />}

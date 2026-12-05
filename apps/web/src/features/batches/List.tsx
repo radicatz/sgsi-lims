@@ -12,6 +12,7 @@ import {
   Card,
   Dialog,
   Empty,
+  ExportMenu,
   Icon,
   Pager,
   Search,
@@ -127,6 +128,8 @@ export function Batches() {
     ...(dTo || range.dueTo ? { dueTo: dTo || range.dueTo! } : {}),
     ...(sort ? { sort: SORT_KEY[sort.h] ?? "batch", dir: sort.dir } : {}),
   });
+  // the file holds the rows of the current filters, status chips and sort, every page
+  const exportParams = Object.fromEntries([...params].filter(([k]) => k !== "page" && k !== "size"));
   const list = useQuery({
     queryKey: ["batches", params.toString()],
     queryFn: () => api<BatchList>(`/batches?${params}`),
@@ -284,7 +287,16 @@ export function Batches() {
           <span className="t-over">{todayLabel()}</span>
           <h1 className="t-display">Batches</h1>
         </div>
-        {!phone && addBtn && <div className="row g10">{addBtn}</div>}
+        <div className="row g10">
+          <ExportMenu
+            path="/batches/export"
+            params={exportParams}
+            what="Batches"
+            id="batches-export"
+            phone={phone}
+          />
+          {!phone && addBtn}
+        </div>
       </div>
       <div className="chips scroll" role="group" aria-label="Status">
         <button

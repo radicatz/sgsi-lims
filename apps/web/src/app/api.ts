@@ -61,3 +61,20 @@ export async function apiBlob(path: string): Promise<Blob> {
   }
   return res.blob();
 }
+
+/** Fetch a file the API builds (an export) with the session's token, refreshing it once if it ran out, and return it with the name the server gave it. */
+export async function apiFile(path: string, init: RequestInit & { json?: unknown } = {}): Promise<{ blob: Blob; name: string }> {
+  const { json, ...rest } = init;
+  if (json !== undefined) rest.body = JSON.stringify(json);
+  let s = loadSession();
+  let res = await raw(path, rest, s?.accessToken);
+  if (res.status === 401 && s) {
+    s = await refresh();
+    if (s) res = await raw(path, rest, s.accessToken); else onExpired?.();
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, body.code ?? "error", body.title, body.text ?? "The file could not be made.", body.field, body);
+  }
+  return { blob: await res.blob(), name: /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "export" };
+}

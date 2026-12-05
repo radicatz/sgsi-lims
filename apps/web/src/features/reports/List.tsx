@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api, apiBlob, ApiError } from "../../app/api";
-import { useBreakpoint, useDoc } from "../../app/session";
+import { useBreakpoint, useDoc, useSession } from "../../app/session";
 import {
   Avatar,
   Badge,
@@ -13,6 +13,7 @@ import {
   Check,
   Dialog,
   Empty,
+  ExportMenu,
   Icon,
   Pager,
   Search,
@@ -119,7 +120,8 @@ export function Reports() {
   const bp = useBreakpoint(),
     phone = bp === "phone",
     nav = useNavigate(),
-    w = useDoc();
+    w = useDoc(),
+    { me } = useSession();
   const [kind, setKind] = useState<Kind>("coa"),
     [q, setQ] = useState(""),
     [dq, setDq] = useState(""),
@@ -149,6 +151,9 @@ export function Reports() {
     ...(status.length && kind === "coa" ? { status: status.join(",") } : {}),
     ...(sort ? { sort: SORT_KEY[sort.h] ?? "published", dir: sort.dir } : {}),
   });
+  // the file holds the rows of the current tab, search, period, client and status chips, every page; each tab needs its own download right
+  const exportParams = Object.fromEntries([...params].filter(([k]) => k !== "page"));
+  const canExport = !!me?.permissions.includes(kind === "coa" ? "coa.download" : "roa.download");
   const list = useQuery({
     queryKey: ["reports", params.toString()],
     queryFn: () => api<Data>(`/reports?${params}`),
@@ -500,6 +505,17 @@ export function Reports() {
           <span className="t-over">{todayLabel()}</span>
           <h1 className="t-display">Reports</h1>
         </div>
+        {canExport && (
+          <div className="row g10">
+            <ExportMenu
+              path="/reports/export"
+              params={exportParams}
+              what={kind === "coa" ? w.Abbrs : "RoAs"}
+              id="reports-export"
+              phone={phone}
+            />
+          </div>
+        )}
       </div>
       {both && (
         <Tabs
